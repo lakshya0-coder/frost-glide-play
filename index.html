@@ -1,0 +1,2658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Frost Glide — 100-Level 2D Mobile Puzzle</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-top: #162544;
+      --bg-mid: #0b1220;
+      --bg-bot: #060a13;
+      --accent-from: #38bdf8;
+      --accent-to: #6366f1;
+      --accent-ink: #020617;
+      --panel-bg: rgba(15, 23, 42, 0.74);
+      --panel-border: rgba(148, 163, 184, 0.16);
+      --surface-bg: rgba(15, 23, 42, 0.88);
+      --surface-soft: rgba(30, 41, 59, 0.72);
+      --surface-border: rgba(51, 65, 85, 0.8);
+      --modal-bg: rgba(11, 18, 32, 0.94);
+      --backdrop: rgba(3, 7, 18, 0.8);
+      --ink-1: #f8fafc;
+      --ink-2: #cbd5e1;
+      --ink-3: #94a3b8;
+      --ink-accent: #7dd3fc;
+      --divider: rgba(51, 65, 85, 0.65);
+      --glow-color: rgba(56, 189, 248, 0.16);
+    }
+    body[data-theme="aurora"] {
+      --bg-top: #1e1b4b;
+      --bg-mid: #0f172a;
+      --bg-bot: #050b14;
+      --accent-from: #2dd4bf;
+      --accent-to: #a855f7;
+      --accent-ink: #020617;
+      --ink-accent: #5eead4;
+      --glow-color: rgba(45, 212, 191, 0.16);
+    }
+    body[data-theme="dawn"] {
+      --bg-top: #2c1d3d;
+      --bg-mid: #16182c;
+      --bg-bot: #0a0c18;
+      --accent-from: #fb923c;
+      --accent-to: #ec4899;
+      --accent-ink: #020617;
+      --ink-accent: #fdba74;
+      --glow-color: rgba(244, 114, 182, 0.16);
+    }
+    body[data-theme="minimal"] {
+      color-scheme: light;
+      --bg-top: #ffffff;
+      --bg-mid: #f4f6f9;
+      --bg-bot: #e9eef5;
+      --accent-from: #0f172a;
+      --accent-to: #334155;
+      --accent-ink: #ffffff;
+      --panel-bg: rgba(255, 255, 255, 0.88);
+      --panel-border: rgba(15, 23, 42, 0.1);
+      --surface-bg: rgba(241, 245, 249, 0.95);
+      --surface-soft: rgba(226, 232, 240, 0.8);
+      --surface-border: rgba(15, 23, 42, 0.12);
+      --modal-bg: rgba(255, 255, 255, 0.97);
+      --backdrop: rgba(15, 23, 42, 0.45);
+      --ink-1: #0f172a;
+      --ink-2: #334155;
+      --ink-3: #64748b;
+      --ink-accent: #0f172a;
+      --divider: rgba(15, 23, 42, 0.1);
+      --glow-color: rgba(15, 23, 42, 0.05);
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at 50% 0%, var(--bg-top) 0%, var(--bg-mid) 55%, var(--bg-bot) 100%);
+      color: var(--ink-1);
+      transition: background 0.3s ease, color 0.25s ease;
+    }
+    #gameCanvas {
+      touch-action: none;
+      display: block;
+    }
+    .glass-panel {
+      background: var(--panel-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--panel-border);
+    }
+    .modal-surface {
+      background: var(--modal-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--panel-border);
+    }
+    .surface-box {
+      background: var(--surface-bg);
+      border: 1px solid var(--surface-border);
+    }
+    .surface-soft {
+      background: var(--surface-soft);
+      border: 1px solid var(--surface-border);
+    }
+    .ink-1 { color: var(--ink-1); }
+    .ink-2 { color: var(--ink-2); }
+    .ink-3 { color: var(--ink-3); }
+    .ink-accent { color: var(--ink-accent); }
+    .divider-line { background: var(--divider); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-from), var(--accent-to));
+      color: var(--accent-ink);
+    }
+    .btn-tactile {
+      transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn-tactile:active:not(:disabled) {
+      transform: scale(0.94);
+    }
+    .modal-backdrop {
+      background: var(--backdrop);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    /* Custom Toggle Switch */
+    .toggle-track {
+      width: 42px;
+      height: 24px;
+      border-radius: 9999px;
+      background: var(--surface-soft);
+      border: 1px solid var(--surface-border);
+      position: relative;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+      flex-shrink: 0;
+    }
+    .toggle-track[aria-checked="true"] {
+      background: linear-gradient(135deg, var(--accent-from), var(--accent-to));
+      border-color: transparent;
+    }
+    .toggle-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #ffffff;
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+    .toggle-track[aria-checked="true"] .toggle-thumb {
+      transform: translateX(18px);
+    }
+    /* Custom Range Slider */
+    input[type="range"].frost-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: var(--surface-soft);
+      outline: none;
+    }
+    input[type="range"].frost-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid var(--accent-from);
+      cursor: pointer;
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.28);
+    }
+    .thin-scroll::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    .thin-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.3);
+      border-radius: 9999px;
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.93) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes starPop {
+      0% { opacity: 0; transform: scale(0.3) rotate(-25deg); }
+      70% { opacity: 1; transform: scale(1.18) rotate(6deg); }
+      100% { opacity: 1; transform: scale(1) rotate(0deg); }
+    }
+    .star-pop {
+      animation: starPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .float-slow {
+      animation: floatSlow 3.8s ease-in-out infinite;
+    }
+    body[data-reduced-motion="true"] .float-slow,
+    body[data-reduced-motion="true"] .animate-pop,
+    body[data-reduced-motion="true"] .star-pop {
+      animation: none !important;
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center" data-theme="arctic" data-reduced-motion="false">
+  <!-- Mobile-First App Shell -->
+  <div id="appShell" class="relative w-full max-w-[460px] h-[100dvh] flex flex-col overflow-hidden">
+
+    <!-- ============================================================ -->
+    <!-- VIEW 1: OPTIMIZED, ZERO-CLUTTER LANDING PAGE                 -->
+    <!-- ============================================================ -->
+    <div id="landingView" class="w-full h-full flex flex-col justify-between px-5 py-6 overflow-y-auto thin-scroll">
+
+      <!-- Top Utility Strip -->
+      <div class="flex items-center justify-center">
+        <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full glass-panel text-[11px] font-bold tracking-wide ink-accent">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          100 Encrypted Levels
+        </span>
+      </div>
+
+      <!-- Center Hero & Progress Card -->
+      <div class="flex flex-col items-center text-center my-auto py-4">
+        <div class="relative flex flex-col items-center mb-6">
+          <div class="pointer-events-none absolute -top-8 w-52 h-52 rounded-full blur-3xl" style="background: var(--glow-color);"></div>
+
+          <!-- Brand Emblem -->
+          <div class="float-slow relative w-20 h-20 rounded-3xl glass-panel flex items-center justify-center mb-4 shadow-xl">
+            <svg class="w-12 h-12" viewBox="0 0 48 48" fill="none">
+              <rect x="5" y="5" width="38" height="38" rx="11" fill="rgba(56,189,248,0.12)" stroke="rgba(125,211,252,0.45)" stroke-width="2"/>
+              <path d="M13 35L35 13" stroke="url(#emblemGrad)" stroke-width="3.6" stroke-linecap="round"/>
+              <circle cx="17" cy="17" r="6.5" fill="url(#orbGrad)"/>
+              <circle cx="32" cy="32" r="5" fill="#10b981" fill-opacity="0.35" stroke="#10b981" stroke-width="2.2"/>
+              <defs>
+                <linearGradient id="emblemGrad" x1="13" y1="35" x2="35" y2="13" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#38bdf8"/>
+                  <stop offset="1" stop-color="#818cf8"/>
+                </linearGradient>
+                <radialGradient id="orbGrad" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(15 15) rotate(45) scale(10)">
+                  <stop stop-color="#fef08a"/>
+                  <stop offset="0.55" stop-color="#fb923c"/>
+                  <stop offset="1" stop-color="#ea580c"/>
+                </radialGradient>
+              </defs>
+            </svg>
+          </div>
+
+          <h1 class="text-4xl font-black tracking-tight ink-1 leading-none mb-2">Frost Glide</h1>
+          <p class="text-sm font-medium ink-3">Slide &middot; Ricochet &middot; Master 10 Chapters</p>
+        </div>
+
+        <!-- Campaign Progress Card -->
+        <div class="w-full glass-panel rounded-3xl p-4 text-left shadow-lg">
+          <div class="flex items-center justify-between mb-2">
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-wider ink-3">Current Chapter</div>
+              <div id="landingChapterName" class="text-sm font-extrabold ink-1">Chapter 1 &middot; Frozen Basin</div>
+            </div>
+            <div class="flex items-center gap-1 px-2.5 py-1 rounded-xl surface-box text-xs font-bold text-amber-400">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <span id="landingStars" class="tabular-nums">0 / 300</span>
+            </div>
+          </div>
+
+          <div class="w-full h-2 rounded-full surface-soft overflow-hidden mb-2">
+            <div id="landingProgressBar" class="h-full rounded-full btn-primary transition-all duration-300" style="width: 0%;"></div>
+          </div>
+
+          <div class="flex items-center justify-between text-[11px] font-medium ink-3">
+            <span>Unlocked <strong id="landingUnlocked" class="ink-accent tabular-nums">1 / 100</strong> &middot; Cleared <strong id="landingCleared" class="ink-1 tabular-nums">0</strong></span>
+            <span id="landingThemeBadge" class="capitalize">Arctic Theme</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Action Cluster -->
+      <div class="flex flex-col gap-3">
+        <button id="btnLandingPlay" type="button" class="btn-tactile btn-primary w-full py-4 px-5 rounded-2xl font-extrabold text-base shadow-xl flex items-center justify-center gap-2.5">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <span id="landingPlayLabel">Start Playing</span>
+        </button>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <button id="btnLandingLevels" type="button" class="btn-tactile glass-panel py-3 px-2 rounded-2xl flex flex-col items-center justify-center gap-1 ink-2 hover:ink-1">
+            <svg class="w-5 h-5 ink-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            <span class="text-[11px] font-bold">Levels</span>
+          </button>
+
+          <button id="btnLandingSettings" type="button" class="btn-tactile glass-panel py-3 px-2 rounded-2xl flex flex-col items-center justify-center gap-1 ink-2 hover:ink-1">
+            <svg class="w-5 h-5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span class="text-[11px] font-bold">Settings</span>
+          </button>
+
+          <button id="btnLandingHelp" type="button" class="btn-tactile glass-panel py-3 px-2 rounded-2xl flex flex-col items-center justify-center gap-1 ink-2 hover:ink-1">
+            <svg class="w-5 h-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+            <span class="text-[11px] font-bold">Guide</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- VIEW 2: OPTIMIZED IN-GAME HUD & 2D CANVAS STAGE              -->
+    <!-- ============================================================ -->
+    <div id="gameView" class="hidden w-full h-full flex flex-col px-3 pt-2.5 pb-3 sm:py-3.5 gap-2 overflow-hidden">
+
+      <!-- Streamlined Top Header -->
+      <header class="flex items-center justify-between gap-1.5 shrink-0">
+        <button id="btnHome" type="button" aria-label="Home" class="btn-tactile glass-panel w-10 h-10 rounded-2xl flex items-center justify-center ink-2 hover:ink-1 shrink-0" title="Home">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        </button>
+
+        <button id="btnLevels" type="button" class="btn-tactile glass-panel flex-1 flex items-center gap-2 px-2.5 py-1.5 rounded-2xl min-w-0">
+          <span class="flex items-center justify-center w-7 h-7 rounded-xl btn-primary font-extrabold text-xs shrink-0 shadow-sm tabular-nums" id="hudLevelNum">1</span>
+          <div class="text-left min-w-0 flex-1">
+            <div class="text-[10px] uppercase tracking-wider ink-accent font-semibold leading-none mb-0.5">Level <span id="hudLevelIndex">1</span> / 100</div>
+            <div class="text-xs sm:text-sm font-bold ink-1 truncate leading-tight" id="hudLevelName">Frozen Basin 1</div>
+          </div>
+          <svg class="w-4 h-4 ink-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnGameSettings" type="button" aria-label="Settings" class="btn-tactile glass-panel w-10 h-10 rounded-2xl flex items-center justify-center ink-2 hover:ink-1" title="Settings">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+          <button id="btnHelp" type="button" aria-label="How to Play" class="btn-tactile glass-panel w-10 h-10 rounded-2xl flex items-center justify-center ink-2 hover:ink-1">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+          </button>
+          <button id="btnMute" type="button" aria-label="Toggle Sound" class="btn-tactile glass-panel w-10 h-10 rounded-2xl flex items-center justify-center ink-accent hover:ink-1">
+            <svg id="iconSoundOn" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            <svg id="iconSoundOff" class="w-4 h-4 hidden ink-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Compact Live Metrics & Tip Strip -->
+      <section class="glass-panel rounded-2xl px-3 py-1.5 flex items-center justify-between gap-2 shrink-0">
+        <p id="hudSubtitle" class="text-[11px] ink-2 truncate flex-1 min-w-0">Swipe to slide across the ice until you hit a wall</p>
+        <div class="flex items-center gap-1.5 shrink-0 text-xs font-semibold">
+          <div id="hudKeysWrap" class="hidden items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-500">
+            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 16 12 12 22 8 12 12 2Z"/></svg>
+            <span id="hudKeys" class="tabular-nums">0/1</span>
+          </div>
+          <div class="flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg surface-box">
+            <div id="hudLiveStars" class="flex items-center gap-0.5" title="Projected star rating">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+            </div>
+            <span id="hudMoves" class="ink-1 font-bold tabular-nums">0</span>
+            <span class="ink-3">/</span>
+            <span id="hudPar" class="text-amber-500 font-bold tabular-nums" title="Par for 3 stars">4</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Main 2D Canvas Stage -->
+      <main id="canvasContainer" class="relative flex-1 min-h-0 w-full flex items-center justify-center">
+        <canvas id="gameCanvas" class="rounded-2xl shadow-2xl shadow-black/30"></canvas>
+
+        <!-- Floating Toast -->
+        <div id="toast" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-full modal-surface text-xs font-semibold ink-1 shadow-lg opacity-0 transition-opacity duration-200 whitespace-nowrap z-20">
+          Hint ready
+        </div>
+      </main>
+
+      <!-- Bottom Controls: Utility Row + Optional Compact Mobile D-Pad -->
+      <footer class="shrink-0 flex flex-col gap-2">
+        <div class="grid grid-cols-3 gap-2">
+          <button id="btnUndo" type="button" class="btn-tactile glass-panel py-2.5 px-3 rounded-2xl flex items-center justify-center gap-1.5 text-xs font-semibold ink-1 disabled:opacity-40">
+            <svg class="w-4 h-4 ink-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+            <span>Undo</span>
+          </button>
+          <button id="btnRestart" type="button" class="btn-tactile glass-panel py-2.5 px-3 rounded-2xl flex items-center justify-center gap-1.5 text-xs font-semibold ink-1">
+            <svg class="w-4 h-4 text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            <span>Restart</span>
+          </button>
+          <button id="btnHint" type="button" class="btn-tactile glass-panel py-2.5 px-3 rounded-2xl flex items-center justify-center gap-1.5 text-xs font-semibold ink-1">
+            <svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
+            <span>Hint</span>
+          </button>
+        </div>
+
+        <!-- Tactile One-Thumb D-Pad (Toggleable & Left/Right Handed via Settings) -->
+        <div id="dpadPanel" class="glass-panel rounded-2xl px-3 py-2 flex items-center justify-between gap-2">
+          <div class="text-[11px] ink-3 leading-snug max-w-[135px]">
+            <span class="ink-1 font-semibold block">Swipe board</span>
+            or tap arrows to glide
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="padLeft" type="button" aria-label="Move Left" class="btn-tactile w-11 h-11 rounded-xl surface-box flex items-center justify-center ink-1">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <div class="flex flex-col gap-1.5">
+              <button id="padUp" type="button" aria-label="Move Up" class="btn-tactile w-11 h-9 rounded-xl surface-box flex items-center justify-center ink-1">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+              </button>
+              <button id="padDown" type="button" aria-label="Move Down" class="btn-tactile w-11 h-9 rounded-xl surface-box flex items-center justify-center ink-1">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+            </div>
+            <button id="padRight" type="button" aria-label="Move Right" class="btn-tactile w-11 h-11 rounded-xl surface-box flex items-center justify-center ink-1">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SETTINGS MODAL (ALL SETTINGS STORED HERE)                    -->
+    <!-- ============================================================ -->
+    <div id="settingsModal" class="hidden fixed inset-0 z-40 modal-backdrop flex items-center justify-center p-4">
+      <div class="animate-pop modal-surface w-full max-w-[400px] max-h-[86dvh] flex flex-col rounded-3xl p-5 shadow-2xl">
+        <div class="flex items-center justify-between mb-3 shrink-0">
+          <div class="flex items-center gap-2">
+            <svg class="w-5 h-5 ink-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <h2 class="text-lg font-extrabold ink-1">Settings</h2>
+          </div>
+          <button id="btnCloseSettings" type="button" aria-label="Close Settings" class="btn-tactile w-9 h-9 rounded-xl surface-box ink-2 hover:ink-1 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
+        <div class="overflow-y-auto thin-scroll pr-1 space-y-4">
+          <!-- 1. Audio Settings -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-semibold ink-1">Sound Effects</div>
+                <div class="text-[11px] ink-3">Synthesized chimes &amp; ice glides</div>
+              </div>
+              <button id="setSoundToggle" type="button" role="switch" aria-checked="true" aria-label="Toggle Sound Effects" class="toggle-track">
+                <span class="toggle-thumb"></span>
+              </button>
+            </div>
+            <div class="flex items-center gap-3 pl-0.5">
+              <span class="text-[11px] ink-3 w-14 shrink-0">Volume</span>
+              <input id="setVolume" type="range" min="10" max="100" step="5" value="80" class="frost-slider" aria-label="Sound Volume" />
+              <span id="setVolumeVal" class="text-[11px] font-bold ink-accent w-9 text-right tabular-nums">80%</span>
+            </div>
+          </div>
+
+          <div class="h-px divider-line"></div>
+
+          <!-- 2. Visual Theme (4 Themes including Minimal) -->
+          <div class="space-y-2">
+            <div class="text-xs font-semibold ink-1">Board Theme</div>
+            <div class="grid grid-cols-2 gap-2" id="themeGroup">
+              <button type="button" data-theme-choice="arctic" class="btn-tactile py-2 px-2.5 rounded-xl border text-xs font-semibold flex items-center gap-2 surface-box ink-1">
+                <span class="w-4 h-4 rounded-full bg-gradient-to-br from-sky-400 to-indigo-500 shrink-0"></span>
+                <span>Arctic</span>
+              </button>
+              <button type="button" data-theme-choice="aurora" class="btn-tactile py-2 px-2.5 rounded-xl border text-xs font-semibold flex items-center gap-2 surface-box ink-1">
+                <span class="w-4 h-4 rounded-full bg-gradient-to-br from-teal-400 to-purple-500 shrink-0"></span>
+                <span>Aurora</span>
+              </button>
+              <button type="button" data-theme-choice="dawn" class="btn-tactile py-2 px-2.5 rounded-xl border text-xs font-semibold flex items-center gap-2 surface-box ink-1">
+                <span class="w-4 h-4 rounded-full bg-gradient-to-br from-orange-400 to-pink-500 shrink-0"></span>
+                <span>Dawn</span>
+              </button>
+              <button type="button" data-theme-choice="minimal" class="btn-tactile py-2 px-2.5 rounded-xl border text-xs font-semibold flex items-center gap-2 surface-box ink-1">
+                <span class="w-4 h-4 rounded-full bg-gradient-to-br from-slate-100 to-slate-400 border border-slate-500 shrink-0"></span>
+                <span>Minimal</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="h-px divider-line"></div>
+
+          <!-- 3. Glide Speed & Swipe Sensitivity -->
+          <div class="grid grid-cols-2 gap-3">
+            <div class="space-y-1.5">
+              <div class="text-xs font-semibold ink-1">Glide Speed</div>
+              <div class="grid grid-cols-3 gap-1 p-1 rounded-xl surface-box" id="speedGroup">
+                <button type="button" data-speed-choice="slow" class="py-1.5 rounded-lg text-[11px] font-semibold ink-3">Slow</button>
+                <button type="button" data-speed-choice="normal" class="py-1.5 rounded-lg text-[11px] font-semibold btn-primary">Normal</button>
+                <button type="button" data-speed-choice="fast" class="py-1.5 rounded-lg text-[11px] font-semibold ink-3">Turbo</button>
+              </div>
+            </div>
+            <div class="space-y-1.5">
+              <div class="text-xs font-semibold ink-1">Swipe Sensitivity</div>
+              <div class="grid grid-cols-3 gap-1 p-1 rounded-xl surface-box" id="sensGroup">
+                <button type="button" data-sens-choice="low" class="py-1.5 rounded-lg text-[11px] font-semibold ink-3">Low</button>
+                <button type="button" data-sens-choice="normal" class="py-1.5 rounded-lg text-[11px] font-semibold btn-primary">Med</button>
+                <button type="button" data-sens-choice="high" class="py-1.5 rounded-lg text-[11px] font-semibold ink-3">High</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="h-px divider-line"></div>
+
+          <!-- 4. Controls & Accessibility -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-semibold ink-1">On-Screen D-Pad</div>
+                <div class="text-[11px] ink-3">Hide for a larger swipe-only board</div>
+              </div>
+              <button id="setDpadToggle" type="button" role="switch" aria-checked="true" aria-label="Toggle On-Screen D-Pad" class="toggle-track">
+                <span class="toggle-thumb"></span>
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-semibold ink-1">Left-Handed D-Pad</div>
+                <div class="text-[11px] ink-3">Place directional pad on the left</div>
+              </div>
+              <button id="setLeftHandToggle" type="button" role="switch" aria-checked="false" aria-label="Toggle Left-Handed D-Pad" class="toggle-track">
+                <span class="toggle-thumb"></span>
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-semibold ink-1">Haptic Feedback</div>
+                <div class="text-[11px] ink-3">Subtle phone vibration on hits</div>
+              </div>
+              <button id="setHapticsToggle" type="button" role="switch" aria-checked="true" aria-label="Toggle Haptic Feedback" class="toggle-track">
+                <span class="toggle-thumb"></span>
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-semibold ink-1">Reduced Motion</div>
+                <div class="text-[11px] ink-3">Disable screen shake &amp; extra trails</div>
+              </div>
+              <button id="setReducedMotionToggle" type="button" role="switch" aria-checked="false" aria-label="Toggle Reduced Motion" class="toggle-track">
+                <span class="toggle-thumb"></span>
+              </button>
+            </div>
+          </div>
+
+          <div class="h-px divider-line"></div>
+
+          <!-- 5. Reset Progress -->
+          <div class="flex items-center justify-between gap-3 pb-1">
+            <div>
+              <div class="text-xs font-semibold ink-1">Save Data</div>
+              <div class="text-[11px] ink-3">Clear earned stars &amp; best moves</div>
+            </div>
+            <button id="btnResetProgress" type="button" class="btn-tactile px-3.5 py-1.5 rounded-xl bg-rose-500/15 border border-rose-500/35 text-rose-500 text-xs font-bold hover:bg-rose-500/25">
+              Reset
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- LEVEL COMPLETE MODAL                                         -->
+    <!-- ============================================================ -->
+    <div id="winModal" class="hidden fixed inset-0 z-40 modal-backdrop flex items-center justify-center p-4">
+      <div class="animate-pop modal-surface w-full max-w-[360px] rounded-3xl p-6 text-center shadow-2xl">
+        <div class="text-xs font-bold uppercase tracking-widest text-emerald-500 mb-1" id="winBadge">Level Cleared</div>
+        <h2 class="text-2xl font-extrabold ink-1 mb-1" id="winTitle">Frozen Basin 1</h2>
+        <p class="text-xs ink-3 mb-4" id="winSummary">Completed in 4 moves (Par 4)</p>
+
+        <div id="winStars" class="flex items-center justify-center gap-2.5 mb-5"></div>
+
+        <div id="winUnlockBadge" class="hidden items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-400 text-[11px] font-bold mb-3.5">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+          <span id="winUnlockText">Level 2 Decrypted</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 mb-4">
+          <div class="rounded-2xl surface-box py-2.5 px-3">
+            <div class="text-[11px] ink-3">Your Moves</div>
+            <div id="winMovesVal" class="text-xl font-extrabold ink-1 tabular-nums">4</div>
+          </div>
+          <div class="rounded-2xl surface-box py-2.5 px-3">
+            <div class="text-[11px] ink-3">3-Star Par</div>
+            <div id="winParVal" class="text-xl font-extrabold text-amber-500 tabular-nums">4</div>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2.5">
+          <button id="btnWinNext" type="button" class="btn-tactile btn-primary w-full py-3.5 rounded-2xl text-sm font-extrabold shadow-lg">
+            Next Level
+          </button>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="btnWinMenu" type="button" class="btn-tactile py-2.5 px-3 rounded-2xl surface-box text-sm font-semibold ink-1 flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4 ink-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+              <span>Menu</span>
+            </button>
+            <button id="btnWinReplay" type="button" class="btn-tactile py-2.5 px-3 rounded-2xl surface-box text-sm font-semibold ink-1 flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4 ink-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+              <span>Replay</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- 100-LEVEL SELECT MODAL (WITH 10 CHAPTER TABS)                -->
+    <!-- ============================================================ -->
+    <div id="levelsModal" class="hidden fixed inset-0 z-40 modal-backdrop flex items-center justify-center p-4">
+      <div class="animate-pop modal-surface w-full max-w-[410px] max-h-[86dvh] flex flex-col rounded-3xl p-5 shadow-2xl">
+        <div class="flex items-center justify-between mb-3 shrink-0">
+          <div>
+            <h2 class="text-lg font-extrabold ink-1">Select Level</h2>
+            <p class="text-xs ink-3">Total Stars: <span id="totalStarsCount" class="text-amber-500 font-bold">0 / 300</span></p>
+          </div>
+          <button id="btnCloseLevels" type="button" aria-label="Close" class="btn-tactile w-9 h-9 rounded-xl surface-box ink-2 hover:ink-1 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
+        <!-- Chapter Tabs -->
+        <div id="chapterTabs" class="flex items-center gap-1.5 overflow-x-auto thin-scroll pb-2 mb-2 shrink-0"></div>
+
+        <!-- Chapter Header -->
+        <div class="flex items-center justify-between mb-2 shrink-0">
+          <div id="chapterHeaderTitle" class="text-xs font-bold ink-1">Chapter 1 &middot; Frozen Basin</div>
+          <div id="chapterHeaderRange" class="text-[11px] font-semibold ink-3">Levels 1–10</div>
+        </div>
+
+        <div id="levelsGrid" class="grid grid-cols-2 gap-2 overflow-y-auto thin-scroll pr-0.5 py-1"></div>
+      </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- HOW TO PLAY MODAL                                            -->
+    <!-- ============================================================ -->
+    <div id="helpModal" class="hidden fixed inset-0 z-40 modal-backdrop flex items-center justify-center p-4">
+      <div class="animate-pop modal-surface w-full max-w-[390px] max-h-[85dvh] flex flex-col rounded-3xl p-5 shadow-2xl">
+        <div class="flex items-center justify-between mb-3 shrink-0">
+          <h2 class="text-lg font-extrabold ink-1">How to Play</h2>
+          <button id="btnCloseHelp" type="button" aria-label="Close" class="btn-tactile w-9 h-9 rounded-xl surface-box ink-2 hover:ink-1 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <div class="overflow-y-auto thin-scroll space-y-2.5 text-xs ink-2 pr-1">
+          <p class="leading-relaxed">
+            Swipe anywhere on the ice (or use the arrows / keyboard) to slide the <span class="text-amber-500 font-semibold">Ember Core</span> into the glowing <span class="text-emerald-500 font-semibold">Goal Vortex</span> across 100 progressively harder levels.
+          </p>
+          <div class="space-y-2 pt-1">
+            <div class="flex items-center gap-3 p-2 rounded-xl surface-box">
+              <span class="w-7 h-7 rounded-lg bg-sky-100 border-2 border-sky-300 shrink-0"></span>
+              <div><span class="font-bold ink-1">Snowdrift Pad:</span> Stops your slide immediately so you can pivot.</div>
+            </div>
+            <div class="flex items-center gap-3 p-2 rounded-xl surface-box">
+              <span class="w-7 h-7 rounded-lg bg-slate-800 border border-cyan-400/60 flex items-center justify-center text-cyan-300 font-extrabold text-sm shrink-0">/</span>
+              <div><span class="font-bold ink-1">Crystal Deflector:</span> Bounces your glide 90&deg; without costing a move.</div>
+            </div>
+            <div class="flex items-center gap-3 p-2 rounded-xl surface-box">
+              <span class="w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-400 flex items-center justify-center text-amber-500 font-bold shrink-0">&#9670;</span>
+              <div><span class="font-bold ink-1">Amber Key &amp; Gate:</span> Collect all keys to shatter locked ice gates.</div>
+            </div>
+            <div class="flex items-center gap-3 p-2 rounded-xl surface-box">
+              <span class="w-7 h-7 rounded-lg bg-sky-900/80 border border-sky-400/50 flex items-center justify-center text-sky-300 text-xs font-bold shrink-0">&#10005;</span>
+              <div><span class="font-bold ink-1">Cracked Ice:</span> Shatters into icy water right after you leave it.</div>
+            </div>
+            <div class="flex items-center gap-3 p-2 rounded-xl surface-box">
+              <span class="w-7 h-7 rounded-full bg-purple-500/25 border-2 border-purple-400 shrink-0"></span>
+              <div><span class="font-bold ink-1">Rift Portal:</span> Warps you to the paired portal while keeping momentum.</div>
+            </div>
+          </div>
+          <p class="text-[11px] ink-3 pt-1">
+            Stuck? Tap <span class="text-amber-500 font-semibold">Hint</span> for the optimal next direction, or <span class="ink-accent font-semibold">Undo</span> anytime. Keyboard: Arrow Keys / WASD, Z (Undo), R (Restart), H (Hint).
+          </p>
+        </div>
+        <button id="btnHelpGotIt" type="button" class="btn-tactile btn-primary mt-4 w-full py-2.5 rounded-2xl font-extrabold text-sm shrink-0">
+          Got It, Let's Play
+        </button>
+      </div>
+    </div>
+
+    <!-- Global Toast -->
+    <div id="landingToast" class="pointer-events-none fixed bottom-5 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full modal-surface text-xs font-semibold ink-1 shadow-xl opacity-0 transition-opacity duration-200 whitespace-nowrap z-50">
+      Settings saved
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // 1. ENCRYPTED 100-LEVEL PROGRESSIVE CAMPAIGN (CHAINED CIPHER)
+      // ============================================================
+      const ENCRYPTED_LEVELS = [{"chapter":"Frozen Basin","open":true,"data":{"name":"Frozen Basin 1","subtitle":"Swipe to slide across the ice until you hit a wall","par":4,"grid":["#######","##.##G#","##....#","#.....#","##....#","#S...##","#######"]}},{"chapter":"Frozen Basin","open":false,"enc":"5UVoa6UWoDwfoRUD0NhfVW2UawXWUc+GeXtTA65gEdGCUxT24tmOXECFMo7ZI9xGgJJi2Pm8SC0QVZs86uHPnbMdZtMfndMhWiXk17g7vUCpBe6BU8uoqf0MfY8+hfGGBgYF0zQmAIXFLzAGZluhO1y1H2NkqH1OEG9iFmNalojzHK9yPJlzAXMncsxULCaYg0LHADCZJYi8Rxx6msIvgzZwM3nfRnTo2vnhFXBvTu0="},{"chapter":"Frozen Basin","open":false,"enc":"GxB55xKUD19gyVCXrwqcgDlkapFy7e0ZalmBdcSEFsno3irnYl3TmvhhyDgKB8TkutXr3okjuLxPjquzv29uUATa4hZ2/5hZTMek4h/A7abHJ1KqBjSK9jeAt7H2IGat/fQzYgmoFHwICvXY38Hqm31FOKxbucgbxJcbpff3KBiKm4d15XQATsEcWkCiZ8DGZUMGl/iU0Q5ff5hx+CF1fMzlKxxDknBDX5VJNkhrduo="},{"chapter":"Frozen Basin","open":false,"enc":"LOnSkLeUvb9SJ6Cvc0hdprOAOJm9PK48z960LFnANed6aDsB57c+QyotPs5YWrieVv1h94DF60E7XMilclODMk9KrUMZb/3WleqxX9OL/EYeRkvqpTE+537h1Wi7ZIm5DIBIkJy9ts/ES2h8ZRUTKjJi8mXa7hNG8ajP72A8FlCWvyZRFiTp04qnyOGmxVd0wP9jZLog26Rfoq/EzU3HbKlUFqEWjQq9FsjbyYnSJBk="},{"chapter":"Frozen Basin","open":false,"enc":"9GLfcoGnB2zrG1FRC9Ln8QeQwmiR3LXEDfgydsDIcY79xYi8FMkpPetHo7hoxXjs2ToTL1smpR1N/tsj8i9sPjwS7m4u5DbI86tXqkVDE0l2tqAI+5ijxBEXq/8/pc2C7Ighn9jxsUKXhr+n1xoZf2PnultssbfgsohHNH93y+p9PW1Lf0zhR8focO1SXTkcoeBZUk8vO7eH3lnWYZ0LGsbNSO5XCs7eJhNJFkiC4V8="},{"chapter":"Frozen Basin","open":false,"enc":"jWwYAv7rBDTwJW9ofqhGY/pT2tpP9QJA4CBe08tGkZLij9D5dXZF8QbWJHxFOJQaDkLnUJn/8LSHb4JGClO/oY4eXUGFuIL2ygMufL7EmispfwqmCRM7fVgMHySJrG+qPMVVtdsmFhGblmzTvNn+upqpPsarxtRQNTreIeevNsuQYdQlVKi6ULwtmT5b/2JG87qPN2x1zlBX7hU34d75cpJ2LTyEXGBdfetkewsRwHk="},{"chapter":"Frozen Basin","open":false,"enc":"0b+I2EVax6rwCpaglxv9/ffvRO1a/zczPtQDcMg5x3bFLo+uL1QfHOSGxkQLAE5rGmjIKPqO5uH42UGFm54Zg2a9fHtTd/WNRmp/Ssb0v4yLL69l95S5fyZNZVajyTrzgKCVeZobTrsfMx9jPQSIbzkW8zJJxFx/GJEFmzQpFX/NZzOLJQK/33J4nRABWxHHx6cgzgspFckP8LFpMaAAqPKB/35wubPstuMC+YOmiJU="},{"chapter":"Frozen Basin","open":false,"enc":"3/bFKIQdYWvoTb6bJ513uaQ5z/INwLDPYO4xamaAbvDfyLYYfCGGmn6PHVRcaBvLGk+vud+23uZw00oGzI/X8u9dNEI/HeAV/x+ggF8Pm+1XuLIceBCgXogBiH4/BVFMAdAMXuJqabi7brsKhOHlN9HMpnS7kQKlUgVa1N2yFoaJPQTRpIlv9+aoRmXETp2MCri0VcNEucrqai1sxpqeOpa2bar5vDiAeUjIdqiVdR0="},{"chapter":"Frozen Basin","open":false,"enc":"8kf6ZAJIj0HivDXQwLuzuX+H34An1HJqbGRRuw53aIDDfXqlg9YjLSALM6GA3IRE5WeRidVdOginL3HwgjzGYSxIIuXGlAhoXsr6fkWMTTab8l4tB0tyyEC69MzMk9/BQ9FRHpxT4fxp+ugfkQzVcJU5XLvN59RE4561Qp4kJAoSYTMIK8SJllkpOeEHaG6BBV2sR7QPhxY1YyI6t+4ww5TLirNrB+O06IGNRabwTpk="},{"chapter":"Frozen Basin","open":false,"enc":"EqT9R64H4gioGjzqbwbPxH8BzLJDbDorFN5Qcx11aN8q+AD8ntGTvD/gf8pdR7/gSW2sW/Lc98dLhl9qBOvZ7NQ9r5LHOT5j1kRSFp3T5gIb9fVuDzyR3cR+u+J5ICBnRP7V4/tviaNtXcgARqxrUHxQew4DiGhKu1bBC3iFPwBWUp2CXsnpzUBW95jMEwCXmCr+5RXASsqkZpLNMIBfrbWob0Z7HQ1GaDR41RUUMYGl"},{"chapter":"Snowdrift Ridge","open":false,"enc":"1f4KPDxs8CgB+pHV06qD+Vg3RmAWEchBrbsc+TekhExkC5o3p6O1WxPouXm2aa9gVWSH9cBt5FgvBhJmQsm91qFRGxHkzVxD9aSqRiY436FUmpoqpOmEaM8xQgMei3rqrvTNNO8smydZYaKr0dpNKsJDieu23QE1CzdFu3RAvnVeGO21pWRq19sRf/9aHbh0gSa4GHHYOz1KXhbJN7vBsOQa/TTETaXWQoE1ww=="},{"chapter":"Snowdrift Ridge","open":false,"enc":"P2gzVY3/etCZo3Un9imyXVpkiNXlHIJsbqZx93fwbnPUr8gEm7BWHDkOT/jFPxBcYCrK2YadFdZB6wf1kb3ENMAeITrdK4jfNsoBKSXo1bUlsbwpkin/wT6u01aAHotbdWM7WUgkx3RJjV+1NPHBxSL98T+Lc9qq4/pumK+SUrRbyByLLxPWKdZwsuZD14tIb8vAzzo+czNZqdPy/9rzU5z+rvuvtBJTAHaxvg=="},{"chapter":"Snowdrift Ridge","open":false,"enc":"py3PWwId41zY1R1q9Ye4ytCDlVjX8+Pw+GuFaY1xHzCHvaBHjBbkF8YBF0fH3MW9le16zNQbtjyWrn6e6N5VmLcDscrem7q2kHxp0/mqkK1xZ2XEblGaMtjkIi7QGnu63LCBM2BI4z9aQGrnpJeZywO79T3kKWqm8hfIvb/eMH2Bv389NFCbGGr2aOKln5LrQMyRrvkIByf1tE3YXh1NjdgDvxrkj4Jo183FXA=="},{"chapter":"Snowdrift Ridge","open":false,"enc":"eO8QPeEY3O9+CfrdD7rrm4ziOlW+FmYA9k+BJDJhMtXgTMJGd12cHE0Dm0EsAY9/t12tVAiluHQMi6Negww3O7rO5eudQ3UtiXGmx41sqpmN8EmMSco/eZA9PQIMxCsgJxJ6ELINt0IZ0T544hIyxmX2FDb1jVFkMQN09Aztsjg05JhFWYNSjIfvQ+wkWmjrjyjNTKPklWUOBvRHctXH8dCiLig2+TajcMFTDQ=="},{"chapter":"Snowdrift Ridge","open":false,"enc":"NVTUw5oeEbluM34Z34pDkHYOo9gvmwUIYF7BOtR4fz/g9jlXYAWBSObjK4j9y6r110gaDnVnk27V5TDytSvdKkUbeTZabCoclxTQZyehlMERD2Gnlo4TisDyGY8LmwMmFFtvZpC6C6qn6MFmD6ZXB7QSMZbLuLXTMFywZZxLR1MSfU5CCIrNbuoZOs/xN8bwJe4AxdvRfdZCyM8+DgdrsCWEZdrRExB5Xb4eZg=="},{"chapter":"Snowdrift Ridge","open":false,"enc":"u76D1h6wYoahEfAxxyWiLrw9YFWTJgXD/Xrg78jkh7t0fvXByMPgAII/Ac60Vb0txmaRx2iLjp65dPAtfF3+Alfe82krR2lZ6Z+zX4DAC3xZ1nW60kIy/+HGpiAH9DudTNdCVCcRJbTT+mq/9mrfNmX3Y87G036kEDftVyPchCFzfnf8bzAv1C4XWw10sa/DWHQr1n+/7e7sy6Qk3BBXbnhiKKtz9wCY/KVU1Q=="},{"chapter":"Snowdrift Ridge","open":false,"enc":"Ixiqzj386Xdl2ldZpXghh81QJ1OtaeijIhnNGs5Rn+Ylf4oCdsQJtnYldIkZEeatxjttBBpnQclN3j5bhTs46Myg5XRD+nEmr0lESs/bCyXG5+I3ED4iaDK+wxBkTwJ+Nx2TcjgQE5QOpojYsVM8f6it5nro097N5pSdm93iMEmaZISD7s7Q4ngJJBYSthlf3Li2tHFg0cSspmtEM/OQlxjbCovTdESFQwmYXA=="},{"chapter":"Snowdrift Ridge","open":false,"enc":"l/+Plrd7udKBqqKIlSEtpfdmg0qANvns3P4TZzmdesKhb3nWUNIUwpG+2JXTF3R/+LGvswf3xBKxVoMnqdbojX13YZD4gALptpN5lYNsAtvVwlMEDtNNNy3ia3brQBqHtw5XgvUFGFAqFa7KCvKNC78em/2OKC1gb60CulfqRvrB86r5tpeAUe3OA8OfnF9uPCaOtqFO8M/+rKVL/9lg8Yt2rR2XfeHQm5PnmA=="},{"chapter":"Snowdrift Ridge","open":false,"enc":"qtIKg7eekV/L+ITwiVPgLjy0JtKoiH8fp5Xflv99EIdDCUK9mHJbTiQbxKTtxwAyXL9cHWB+UmkTCvxRUNoA7KPQ4GbS3j8MST0dsKVQpXDId9a4XBueGk095Af1wkKyoN/l7Soa3X0LkN/KJR63wRvRbTqwPET4nQLURPe7WnFeCSr+B7HqEWEvvmU5yT0RJnKX5xiIJ7mE7fLbk+mlDeV3DI1kYwtS5wDDxA=="},{"chapter":"Snowdrift Ridge","open":false,"enc":"ZjAAyTPE7P2S7w+yzxkPKSFPkfEhlF0XW1uZtfNf6WhK73yJT/2C/9+kLoO2YyAQutQQMfPgaKUd1xtSN9WlSeBONsmsi/1CVaAHYjg4ZdIH5VIFDDqK9ZGRG8pxbj7H6CK3XpEWlus78x4EvD0Xx9IgEkhKi90Ws9ZjURix+beMGf5RjuxPnkt41lF7PkaUhMrHslJOiH3+KnGkygx5fd4t2OhKQePKCaz5kMU="},{"chapter":"Prism Hollow","open":false,"enc":"uIK1Hsz93qxIL6EVd/e7z0xftkm93hG4cxgoSPGrJ/4dBiqqWP7sIuoD/gwrf5WrQubSxGMCzDXmKX30m1Mt4tGkdd0srJwoUiDQUAoq1tYKqXBYcFoFZKn5qQiFasE7rbwZ9S9b+anMn/JR5yqUN0UVajfw0ZT5nh8LzmRbjIA7YFrfhsi9i5eFtSvG3sgyb0uGsqKXidRGOodN56ARFGBfdD40OUa68rZLob50FNLLK6jA6pNQ5hq2szQpSLzR23YahQ=="},{"chapter":"Prism Hollow","open":false,"enc":"fe/Ba6muWgb+NI3sbhWd716ffmdmqXw4ZUsGoL58K+HlrbpYUtXhBwA03dJB0nhEY8G9xR/7NnO6p3y1+PleMq8jKCA4NfFUgvFTHYD+8G/nvDK0d+PQNaoTQn0jA0RCyoPnHSJVZcnZ/NJjhWuZdwwEgRxvJbH9XInojrcqojaSZ3c8+7jLES2sWtgPORRJRyFgEo/j6zgXsUiH5gHDMDBSXzfa2jnw3hWBa5p4PGClcKOqGcJtLLfOQYehBuFZOPvSHw=="},{"chapter":"Prism Hollow","open":false,"enc":"y/yKmkj268mADVERlsgIo47elgm5NodfJgewrNB7ageHUfsNutnbc2I/VtLP/Vj2w7IqUNTsMwJwC+mkmAInFv/gR1aoSVy0Oh2/J6b54DKbrDBuepnwqP9a+oTc5D3lW/PAwHrQdu21kKlgdckm7YzYoZ4cCCLDfOyzPqPqfgqXmR209+kyGWP9HkQYrdsdBCmUmbvreRm7NCDK3MJcc7XdXsjela4LaJsdCmpXQm2wtJQ1KLBRCmED67hr4oBhkRs5GQ=="},{"chapter":"Prism Hollow","open":false,"enc":"CtslcMkXZ2ez+vmWzynYkLc19wjCucJ+65p/Ri4CRILPJOjpGBFB+SWsOR4gmLQpL1p2AHV5iKvYvjSV1c7tRzVDasPzi/Z+1abZNRR98tTa2rcUamHD5ts4qB1DTbSDompw8j/qHDgMtbt0QT964/gWqsFAna6ElZN41mmJkbdJEsM0BFwFhG/M6nLTmspF3snjfbd1Eb4X4Rxb7/1z1y6Fomb3Ao8hfakgrXvRpE1hzcK/jKyYwkojDhqeAzD+qsEPUg=="},{"chapter":"Prism Hollow","open":false,"enc":"0B3L6N1pT/ZLsOWTaJZ0hjY/3KXSb3CgJVkqC+Mw+duFp6iMsMjQjmeXlgQBEDrgvm5C38x8OBbztFkCjj6yM2whHjGcI3HXaVnYDkMZE18mV1XnIG4VZ5DASfkacXL93r/D3eOPiOn32pxaTe8ZuZiPVxnh1weBZv8ARiA0oZRGYKFNmkW0HeNtN8WsReaGuXQJXenzM0ayle/KqYPgmoGOsHzK8zHGtVZ8G9p9v8d55wiJZ6OMR1QeyByLRvg7MdlcdQ=="},{"chapter":"Prism Hollow","open":false,"enc":"fZSKvpIQP3/+6QWxXzBRI4myhLTb3puiWDZPgJEyICFk7XMdnrl+u4mfvVANj+NHBmXuXkZWT0F4evf40N9T5elHNXVnHJo6/8pO7MMNGOvrqhg7VceDcdqbeMoQ73aocfKKC20O6YftjFRDF0GfWHBLoTufTqKTZxSssM/hJYxHK2Kke+T7uvwfEoOUwALOwzFg1+pWbPNL2YXZ57QyHKQddglyp/CcPHdwzl3wIZ/iXawRWvpuWWLvhAz9Y1kOarRMTw=="},{"chapter":"Prism Hollow","open":false,"enc":"rGYBrbJw7IsAqTJFtJQhHMwWue3kDIOBT7LRjySsUUImWRWULQ9c5wRApuscnd2y5JTWZRIJKkcT1aRq+6KTRPo0kEP9CLsdavc8ZG/iONa1EH6Lj0x5H/bE0yFRQxSYHP0PwsAim9pYK9Vb/CykWt86c+ucoQe4m4xkLEGPe/Vq1brktLYyZda8RIwxR6h/ZNqdEKxeuia0xXyfxVWKONA4AdU4xzq3nw0Or2PrLKkQQQfRxLF9hb2jlqPis/V19dcQjg=="},{"chapter":"Prism Hollow","open":false,"enc":"uATgjdUGwoh2woMo7Qns4Y8H02vMNNejrMG1DCWhn2LcUXEnrwBTSDRBKiffnKXs1+8aWoHat4yd+OG8GiyDQPMSiZF9WW8XlSzl4oX7hv0cJ2MFYR+MoFu280TFl/fWw0E69NCvN6iBv5DSgg4jii7UvSl0V2M+6yZmD1Sbdc23Ym3qT7NiMVmitBtOoHl/ZRoZ9qlYGHXd0bYDQ3fVCOIMFmx2y7NrKtcm9TOea7Cd58aGJep+8ap5Mf6KOzgv9/geOg=="},{"chapter":"Prism Hollow","open":false,"enc":"jj32Hs20RNAamCbOMNmeFl/zclrbqiPERZlb5t9bGevUBRohzAST4fBrXidAW3Kk1rcgaaMih1nooTL9fCF07+Cjfdj6h1+DfVSz+dLe5wzjaupf3bmla8h7sWCbYG9DQvcNQ2CE0JAhyBWGUxB4+N73x9YnzNaI3XMHrjTDK+o5xeUX30x+Ezhcvk8XbAcGe0yRcuVpezk4svu+PEwVgAViozhQ1MffFHbTLpHikQATLbH/z951Qa584K28YCviXIM90Q=="},{"chapter":"Prism Hollow","open":false,"enc":"1wvkdeTg+PtBjMeZXPRnvNlyY0Gm8ZL8TmT9aBjlMZiHwt4twUYodFLUDCWM1YtwYzT1nhUBEAJ+RKgiwBGY+7d+/LsEBK0yGf1V7rv0OoahbPkTOzNdqmjX+MvjCThINXjEa+5wV4FXdbpOz2cNTrtUJZeFowmxMZqd4g+0MR0M9BOQPa/lDTT0dFNyXYOhemNtMgHvuexeqQwmIzMtOrgrP8GSPyMYoAoCOS/qoRtIr1ujNCm9fjuTO06YRYR5T/X3iWM="},{"chapter":"Amber Vaults","open":false,"enc":"cEemuiCqvDrRUwpEeH3fiyml6j9d5cKCV0yXbA2QePgxjXIveBmc7Gf6Rs1af6QD+BeSrv8ETCNQRP59+AXplfZKhX0G/H23LmbMTUFzBNDJ7mA/tRCaX7UtCW/b0Tf58PDRRXtVZ8kojLULqRzTKjEzA8l6tv+ANVQTeEY6VXaLGzNWcPeYcnsSN4RJtagLJkZ1hXfik1gxadILBDpmEUXfEhZ7qQTokfU7Nt9x7M+HponvKRTYRDAXQqK8/+ty+g=="},{"chapter":"Amber Vaults","open":false,"enc":"1uWnXAOFmPCJEI5gYvUZ7W3EdbYEVkKNwBD3mKC3DedYZszRijYWQ/XCnetGT25opjyIjfqsivxNAgwjXSDmU28WTw6eRLPLIjhgthINZ+ILlkEN45Kt7PrTA9kz7hOkdvRI9bmT3iSFUgyacRZ3AzR0Wbltks0/iXTqAqf2FrG4hJ8dgdGOS9gyLYqPM51eT75+MJF05P5Vhjh4XLbK3fI3x+7NkpG9tv5+4duv2d/4clDqi3QL1MLIJkUVX5KO/w=="},{"chapter":"Amber Vaults","open":false,"enc":"NIDAseoXaF1HWcgNxnlIgAGsjeZ1ibiqvqWUluSiSEBy5jrqpm365ZSFLfD5Cg4MUY7UcJCz/ApEYSVbkiCBaqNFYe0fsLhHkVJPBCqFAkOiLcrHn9milZ18pVrDe75DXa+6/N6PM3n5fqMum3P/6x7R/PHfHHXt9z9r8cbGNGx8tqwHINurqMlTCqtnxqgatiTrvc16H2+D1ugH/A5zM33n3sbskeLqaqv4yNuT6wXBNFUcUgcHbzTQ3og/8WKBow=="},{"chapter":"Amber Vaults","open":false,"enc":"njkVh5X1UkPWFYXwBhrKzJciOirMrgouopQM3f045V1iY85frHDdIemZiB5nbJu74dgNXAAYZvZKnQtl7wg2ou1O0bYuc16rNkwWiGSMvGhREn0mRv/sD41z3QTGl+G3AkFAhmcv2t8CEGRkox+CGNLyQxBI5uxcW2aP1hYzv0YN216o6DTz5hslzqlAy83iLwWmziYAgerESrMMIGqsbTkulr/AlgHsjxfDFAqv/NDDKDgCxv3kZFBXlx70Kzca8g=="},{"chapter":"Amber Vaults","open":false,"enc":"K3jIeZNxcoFLtlgBZj7X9RYnPmH35ysHl3mHPklySoq9z/OeBZci5nYXNW3sxv6hjYYYKay+FHjTaWJXXkDLPdxPLNUCzHvgMl1LLT7Dgh1bI/9auDzXP4VNWModpbZ8C2tcJDLyQfykZFElzjpO5kxkvFuAB5pgYnVEgLhi29wmRd9cMDMp7nPHkAAClDOYhHOuHYpGkwwISbCNhpEbDJiN3XJ1grrabfNnlEjNqFYZnhz1T/PEUNNSroBl53mRyA=="},{"chapter":"Amber Vaults","open":false,"enc":"ZtMTP9F96FgSX4WkKd9Eh4++sc8OORJNjbOVhQfntmHj9FnGgAa3rb5Gx/SFcnEI79UjprQAVM7o17HIL+vrGfhJk+I8k63+R8XSHHO42/arMsdI7c+T+vDLfOqFQDWp8/xZ0EnEqsat8IWk5BtAuQ6mdvgOu/fkIipfkZ/CWU8ynPaqQQn5FAznzSDK+cERw/b/i4XSMH1L3Bv7lE9PeZknFiYk8rfmIi/eGZByheZxYs9oLwkqn/HwSY88Aoh21A=="},{"chapter":"Amber Vaults","open":false,"enc":"y6Nk9oOkv9ufBVwqmdxyucmy/+E42VnTefYifh9CJmj7PwC2WZ2LPVp6oUK43atwixDgWU0nv62LXataJKzLMelUvWNoobJcgtMqmED5tDW5nBamK8AkfqTZxrx4TuE1C4qYOwOvLQxtQDJR8/BNu+oPhr6K2zFM+edBn3TH43Aft7goJ7OHXrqWwGMDBxc4lL/c+CwkYbPk6ml+Kw7z1mZzbVW79QCCSTpbsdPhaUqGK+t5Y0Jl2p1xordw95opMQ=="},{"chapter":"Amber Vaults","open":false,"enc":"76nwpgD5MRnkAAix7Hzfs00FnPO7x8fvWh40MhyihVHWCnMOGJPRRGAATuHZD7u9WIkrJqscEqIlX0WUgY34TqmjzA9QO4uw46NV+Josmbh+p7lK2eKuPGL7bQl3HeJp9LQ5cEhMedVc06/8+ZmwAaPUKiKhoUlyAxsWKRWVujOawSqDJN9B30Y/Sc/hw0mi/gaW/ayXa30eVBW5l+s7R3TH8/baeZFSJcBa284DQthzWwTDCx5hz5rsz/k/ArWiGg=="},{"chapter":"Amber Vaults","open":false,"enc":"MelYmCR+PCXByoy0musAh00C7mV41igtznJsTHbyIELSBwRo/f9fFWj4fA0x17GKHMyGEdm8Lgh/qAT1wABiLIQPAkwWeOb0Nh1nvpS5GseZRhF2Njad6wktvP0yedckXDHDwl7SLowtudnTymCZt8iFVlO8YTfr3Uh4OWxpNySRTknfoCFKjpppXj5jmXE3p9jxcXTC3rA2ysfaKvyd4zApHspNFb2yd9eYDzWdscKSSW+1CBoWOlUYTVDgzkvnsg=="},{"chapter":"Amber Vaults","open":false,"enc":"WIiAHc0tPq5x7uwwo2ArXC7R0DYaZ8YvNRy2xa0VyZ2rYJq1iUElvsdWDcTIhvinhuPO/5YQeZSB3fzIbvU/ysDkVldpqIQu1xaAnYpkCKLBaHWLKxeHivbQ6ra+kLMXW1KVF58KTNbR1AG98YyCdKvkbXYn4M00aavA7Ls8NxLqmM/YNGmm7DjDiorBbZgXoUcP3tSvSh8qqw7ZiJjhViyJTkXHy/+EY2UVqnZWnmhnLtZLhOrCCGMJ+soMgApex7U="},{"chapter":"Thin Ice Crossing","open":false,"enc":"b3XKt0lWpwyrbWMhcTnhWj9CH5MlZCSGXiFOpq9sa3Szsqf2CriA9lab/AvVB7lzLlKhnWy3CqdfcW/AQltVhhaiBCS4ykmpQsWbx6U+4XhWvaB3r0j+ElmNdzUc4aboXokgK/sDx1gy3v9cqdUeDW0JjZI7NfEcq0OU5CbN/7uTsUOBaI6g26BVjLa0/YPqPagIhtuEqyF+2KO43fwsM9Zw3N+k5zmYG4uNCubjGqkkCL8saKET1iRd2kT6L346w09ReIJ6hp/ZuDDr"},{"chapter":"Thin Ice Crossing","open":false,"enc":"l2w8Mkh9JwaKVVTxnt7jd99gG+yUHwa5r20puVGpSf+wuYXXILJTkO+7J2geDWDy78Ua1rtu9BusrjtMvyuRc95xiiIZ5k4rW7zo/pV8Sl+iGOOA3ap+PazTGW6RxjA5a9awF9tk3b1n+KzP1W7Y20qLaCT6i2LS0S3EMfAQVx0Rq1A0SX/caP+oiJmwTVIxbqUpyCS9oldpHcRCCSQcRIcYmoRFG6IIkCeGzfeagF89FznJO9EeqZEL4b3vndm0t31KPnsS7PSgS8SM"},{"chapter":"Thin Ice Crossing","open":false,"enc":"QL0Lk2QouRSD+rK7O8iZlQ/SkNRx4k0nV9gnLbNyygFqePV5ZoQ9H9dIlH0u9dM4FZFzoNDCtCjoWWuUNUvY0zgXjSHXhSb+Bwc4X58Bdg/4Npn/AmeyJBZ77rLDsiilAEBzVqpP8ku2CSJCA79DoGKfRN8zPjDHV20Bm/DnEOoC407L2li0abbG/fKI6YjsTOtODLRCb+RxkHZcl8x93cZ+kAAhN4dedAtlLz9LhjUt/Auh7loJBOMg0JmD+sNSwcochtdDDwu35MAc"},{"chapter":"Thin Ice Crossing","open":false,"enc":"xI7uLuV2jnXBNiVm7Q6oSa+kNeI40S6IFipNOD/eV1UThYXlbbV5KHtAUqVMh0GhkvSYPqa2yNqNjx5dcCpIV39HvSw0FGBGl5d5wI0WStm/gIRmy627CZvy/Jt8stJ3rNaunRapZFu0OyAkXE/iabj0hfLDPAJYVp5qfzQtytrTLmSLeQU1hK6wNP9mT3qBKilfJD4F+gAilGQZOIvv8corudRB+GqM//gvobXjbRW1oK7rlH/uHmq1SZ11a0//EH0H0i4GZoUpJ9x8"},{"chapter":"Thin Ice Crossing","open":false,"enc":"1vZu4XFh20cv2dtzWSNvjUZG23HLk66MWB7xr/fbTX8LTgc8PZBwtHjjJ3o7mGfH7qzITu9tU2zMRhNN48wr00uK/Bpyvqx2iHgwusz6Qcs0OsWGs6jV6LuhVLariFHCGrVwr7OehoMcxenQf/ApIgjKEh/f8FU6KmQvVL6VLXPHI4BDBOmbxf6Y4Npae8uSNOavObFxQie6XjMUteyGDRm/mNBiyis+uRwvlWD06x1RvxdUeewlLJqMFdpBVb/7trSRlhm6txwzxKkp"},{"chapter":"Thin Ice Crossing","open":false,"enc":"jv+qtRQ9LeuxRJ9JID8iAXml+xf1vCTHZRtomo4gsc7ljpyJqyrh3IuaFJO+LZYOUnBJthENA1TY2T1vPvxQolue/j7TcrdbyejCTDlQUjUUbAC9fBW8qAy1AHot+esqyqTf/x3c0hjlZhuh95TChjW+7c+6eWqnZSE4kVLubFBXPFrREGUiJF+VF6Di9OVjp2dnpnBldL2w2d15HitLNOwlhuG5cb3q+/+NNOLNZ/uG13QgopnZbB99rL0ltHBFQfacMjgNNppba8UD"},{"chapter":"Thin Ice Crossing","open":false,"enc":"igzJgNgl2Kp08vOeiljbYhB4UHTskIgGrgz1MLjYxy8SfLz9mJSTm65nktoDyybZdsEfIWloFRzu/uZPFENM+dt3yuqn7wgoV94K47oGiI4DY6eIyzLVqm5Tev8avoIQLyRtg395S2hG9ncMp1ALOJzrx8wHtl4hGNzepojPndneIW28SpPFL7TaMGH4gN6ogZy+02gASkTeyDlsKMewhqQ1zYAQiEUh+r0mPrAo1YkmtSwBLoJSCsk4djk80wRvSFpYm8Zx//KId1De"},{"chapter":"Thin Ice Crossing","open":false,"enc":"7qxc9NLE70NYMa7uIprc93F90gQxnY+AJLQi8Xl5T219OT40OBqM9Vbqk6o8ZcQneupmnuoa13GmV9YR8q7bVbxaTMIwKiHNeRFvlifdzIqq3NJGK8c0yYHX9Nf18cY6qIxerBi7Nx8ORjvH18huGic11Prp8JIsTtA7xPo3tGeGjfhphpZFpF1NryiittF3B0Za9cG1FF7UeSRALvrfGk2y4AXUlK50fepHSA8gRK0t23OXeirq7s74QqaeqNpqYX/UT973b9hVmWl3"},{"chapter":"Thin Ice Crossing","open":false,"enc":"G6r3AQslke0cirCbCWsTCBW6eETEBDZ2rnKwukbtAIwWn+FCAp8eB04FR/cDcyp/SAhapg7OwRVvpFFQSyBIFmS3WJ0oVzRR+f0a/KYOsxvxfWUwghZVHQ+CZ9Ou1qvdofNUhddZedet6a98ztkBySoZrP2tg//P4y0R6KiJJDNJ6kdNJGL+6b94wflGyb1aSzP+ejwq5e4WoK9K/5OMbJio+soc3EvqPXmGPbIVmXjGiemisHvm+YBNMnoXUv9XoAVVjHYtZqnIjvxq"},{"chapter":"Thin Ice Crossing","open":false,"enc":"Mzy/aeUNc08xp2n+XnVqpXKCNMqg4/tW4Ry0QO27Jzm0rOGWo97QJ3WGvYKqkAWZdRSLV/FAUbKax4MxChqqzsCn6YDYRAYm7nTf+avys8Zzta+IAUD3N2YmS400qccSns6Fw0WlFLyLC2ERVJ8hVpRnNeFJMdVxJGHa6+uP1R20e/jJkeD4D5djHORWGJWqzGE2VdC04e1dIk1IXhL6Q72a+Z8ToYBJ2v6aeozijTVRTpPoxNrdRJ1ggnCunEDF799j7I52rKW8DvPoKA=="},{"chapter":"Rift Sanctuary","open":false,"enc":"BOicRNvXrBPPkntGNOrJ6+W19PvbV/AK3z+xcEChi0NbZI+qDRgUwJiHPwGNIB5+BB8g7W0cVhctHh3h1lLGBHl9k32mSmv5N+B/hliNn8o3rVGNKmQtCVDBnuh1jMLTLPgXhtDdwODlrMdKox7plAjNYoPTCRPaTFP3Rcxy24qIeYRe2x8R2VwUgmLxNPHGNP0QeyvLxvnjqsT+sBB/uyxo68S+oLb6urj/FMJnZL2r17R5oBFV7xqnbSa9rQOpD7XQ"},{"chapter":"Rift Sanctuary","open":false,"enc":"zDqzbWdVElnxAMJfmY753oCSFHYlnKLwOFL2lRJJmx6WTCg/GDnO6OuPimlJqKtrx0qEQVOkijz6t5KY6PvowIs4g70MhzMPwoAnVD2S3p7G/taShOkwAXfqHH0y6/dPmXZZ8Df/DutUam4JuUvKGYb8F3+CDJhi0NRFAY7kUu+d8LZdioukCqjw83ldLpeRCaVSSE1tmPvnFSYecPOUnnkhpNSS0SWQAi5xgxJDXURJFvVdEXhDLXkzJviSFGYKj7Sr"},{"chapter":"Rift Sanctuary","open":false,"enc":"cBA/92EA7MU1dfJvlcWLwNfyJXFDnVNftnAJv0edw2X32JF/JAu4Y/2qfIZ3fu80v85kx0CxtvqTpbE42t3qlkFvJbHVNZmN8XQUfqTIguhoMFIMrDfHR/ZB5abqleMT6ytDcQ7+h+T5+1vWgnx2ewXBhgdutv9YcFN6voQ4/jIR86+elBlYkHo3bCW/Kuak8ySOaZm0Bw0ANuW1pOf1WGdesWF6ceFhi7id8WXCaeqVa9jq3p5tBwzPJxItC+N1mdS6"},{"chapter":"Rift Sanctuary","open":false,"enc":"g5W/JwnvFAPPqAnBmuEZhIFJWX0bauV8LxqtZhRsefsVOHJa1YRYHhR7DoeniAkYs9MPmepJcEEGkeUTQKOk8Oq+rvVTYgOgXfwCEtxQZkkiQsSH3YXmJChmQZfLNePzDu/fKJmYOxzcy50Byxhxs/smTa1Hg7nxCEQm8KT02eBq1pspRBm6TBwYyMmONRjIQXPVttNcF81ygN+oc0okCG7tQvYAmDVD8lw3KWIiWxuz2oCM9MMM426whLJtMwQX/5i+"},{"chapter":"Rift Sanctuary","open":false,"enc":"FV1EX3mD1WEa6CTpvaIm4Xf+YoCVvOVagwH/ghr4w43stXI73CkUfB5Ms1M9prf2svZN5kOoGZ438ilh2fJwDD99fF3Q26iWPt0O/+uzq2BZGBEvXJfNlXBONwGXJKGJP11LLfIgsTs/jxYkOb9RNq2ZPa2VAV6quqaB364a8CE/77LGYy3pDiKpvpwWGQrnBxG1vH756QmD3PZI3BlGTCoEhND8f3kFct5nYPd3BF+8I274i8QB3gH6YfqNOQ4Iw1G/"},{"chapter":"Rift Sanctuary","open":false,"enc":"M2yEzmfkULZP4TwGaCalDERX95FwcBdZuLoLy8u+oZMA1PWoUT79bOBoJDL+01oMO55effct1bi3o3bsNt/j6esiSvaP6X/ynQcTOGLr1VSli6tYQpWIL0UM8kN8j4kX2Dms5MoJnvKruByf1iSjn/NYtpYUYt449Jnhd5lwifpgpXb8GateyWnmKDVWqtL9VDPzFrvTqbW27LakfwOPEA+WLZxdCeh3SfQ+Ep6bSqNFrcDexWBoxWLplyxeFxsqQjvx"},{"chapter":"Rift Sanctuary","open":false,"enc":"7EPYTgJfHlVLxw4EC8c6R8bz+ZDIt8Oj/lVW8EoAOxy4pYHsW/dSvG0ATX7TW6ZThbrK7pP6CycZW227RvpXuPmKCZ+yXGsNKe6l36zicVJiwM/tmWkXRVijTCBHtEOZVehqO1WFayvmchlEQkrZrY1EcQTnTLxRdDv7xnr33z+iJQYG4jJkGsFpGVXVaJuRKW8ARUg2NVPmJo5My59kdJT0WnOELiwiXVGgrO2a4OZ9sYyEU+unFzR6f80CN19/yRK2"},{"chapter":"Rift Sanctuary","open":false,"enc":"QO9H3RCQwaK+uOldu/gcDLQ63Uo+/+GjOPxXGAMbm+fWywPmYD8G63fAPN0/4PKnpci17IhNrTLPC4beVerBNUYYv47uqIr5NDw/Ph273R0WtpljtYNg/eQb8/cC1YZzTCMxFG1eCVfH9iquBYXHLQslnkc1UcrS0q/l/+ZPX4EoW7eRdJZQUgfPUaXJ9veGh3TaYWAawLx/2m4gjkyuQlbUc3IGTY18IQn+Gg1+13sVrVbE4uFQba6CtiLD/9Sn6yL6"},{"chapter":"Rift Sanctuary","open":false,"enc":"38Y4eHw8YSWMYw7xj/n91fD4/saRJ/WO5pdD1uAybHnmEEHLp1l7eud09gQTlAjJEAATiEIXbui4AnBat0FTieh3Vaj8HjgZyarje8oiDy09OND+VK0hkC7p2GpN1IhiH4sUp7dBnumAoOMt/IH4iM1v9qtTSNn8tJLsvqHn6Wx5Z3ffkK1UcjkFzFID/DV6HLv4KVBoSPYbPeTRTGvgq+/H8hk4zOmVX1mhDPCfL/xTiT/ns9KWNfLmLYFMIEp1U+gO"},{"chapter":"Rift Sanctuary","open":false,"enc":"RyDDm63ojs8lsxIqa76INvfwQw8vE+kcivKM1aAdkU7LktNB5ifdDA8uc4BNL+t7z1KQW4XWOn8ei8M+uNF+W2f3bVDH8NSsE5CW2Y6bLt0q+Rqwh6yy2D0B13XQL87Mg5SX+I/9PUbtdatSetF9b3sU2R1Q6LWu0VSvcC5jYOwnSGeKQGIah1DzdEow120+8JWexAgqri7jk6lBevnXFWfE5BVR+DEiG2MpzfaH6Q6YCjnzk9iCSE6+FKl/l6ic1Ob01eE="},{"chapter":"Mirror Labyrinth","open":false,"enc":"w/XF2+fNR7SPcdxUTPdy72kqu2ppBv1DwKPSas3cDFqMRZhPRlj0+ipLYK7hWIr/P0ULZbRQq96xWJq0CHZZbSPkfbnODJg44/slM/hDyeRskzRYZPNIjCewg6Q7pryyZB8dDyy/9RiqJ0ZFhLEOlkQsy3VMbkSg6Oitvl7b3bu4Zi3NRKyqpCfV0la3LOv912W1oqtIHQmsXH5ptCd8oJxGeUYz63H3DsCHkS91zojagCmmEcKaqgYjOw7WFpwbfXWj/lb5runKZ4nQaB3CrOWMOCFieB4OObqz"},{"chapter":"Mirror Labyrinth","open":false,"enc":"zgTCAt48ZdfEpPA8+Q4ZK2yr5tjTBwPS//KnwMS/VYIFcKocF2p1DRrSOWdRXJkumpMm5+KEt2FKPbDJsyN9okB64xNmGjPF0/ewj3P5lFu4FP7JE/Hbewh/r7z2wcho1Hkha64/E5Ht/nH35nQvMRgJMUWXcRSgXVSk7aYZ54qWUG6pCFvd+sC9XiGyVa7QomtEWNM5j7X24XG37d1jzTitAqm7Ckx94j+se02YqL9wYM08Cw1CEBIceGpfUEJE4BC+NftgnAiA/7/Bb7DwYNV1VuImVXPRtsPM"},{"chapter":"Mirror Labyrinth","open":false,"enc":"XbfG9KocESYePuvDNBm6974H3lcVBL6qIJwVFY2/snrUo6JvL0XiZMvLEPSbZj51clat4KWoycrYQu4CXhdKnEFEj74bKYEozWQMyUEjyiZzAfnz4UswbK5NCkgvJWOMCiR+zY58hVJc1T82rlQiWZI802WSOtM2RVIz38H6UMs5boK5huzpw2HRlRABQiDy6Ckv7t+aQTMp2nlChbkFmPpk0SS8h8onTboJhdGTSVFZaeHkqehElaLK0qG6lAKGEbVbbRIAjemEiWPrXwYcl9t+rJkU6Vkbr3Yy"},{"chapter":"Mirror Labyrinth","open":false,"enc":"Fqtq3TA60FHyM4f9t4Om1NYWRpEPhyj4/OrajJUXTh2Rw7VJBRtTNn7urY26MVRBaHLX5P8qsTi3q6WaYno+tlUQhl/Yw3FlVmibiN7yxWKAgGIbTVIQOUzDL8IZmhkeLKng5nosJqtHCaPEM9WJaHkV5WxyM7y/xtwRFT/KWxFkE/1rwme+iT+eCCcGlD+QBl5Yx6E00kVJs+lqBpf8f2IcwLrb88PaGSaPYoobRdLTXQL+fHtfeAkWeGhYUJtT7HeT3Kv5vlVJC7jAhsBCtdHNPYMYZywCZKje"},{"chapter":"Mirror Labyrinth","open":false,"enc":"C1mUFqGHg8/uQlR6Kc/W/NJt/z0so+H77mGu6Q5tGF8ObTx7NI0v4AbVot7EekJUThYao68SWRZRXVfDKmIDnousC4yJftPWIBdm2sL2VsRsAoz+m2zyUHQrpcKfW8pdr76FXJsw+tlCWyA1LDhlfAZn9ApVf7wCp6NUtfFWqbEps51e56eyZbYnFXPHDr6ojNWBV6VdTA/cv85qaJaPBI3BMbXnvjhLe1hAEtga2rJfNhRU1PEDq9T6Sse+Fh9/k89bqm0mjAIXx1tVAiN2lyKDi2U6MSlvrv5l"},{"chapter":"Mirror Labyrinth","open":false,"enc":"yw8O9pQq30Ij1urjl87xDFgqH6h/QExF0FT2Fra0F09cgPhIX46MrJ1Qwi0KX+5VuHyG4Rq7XQYvDZUiMKJH7v9Jqb5L6VSueTrET5wMFi7GXUKXshvjAZU56tBVVBBTxB7xosUXfvg6Gj073ZszF1mi4i+tmLDHMCfJjUXOUUAFp7Whe8vf3CMLrlGBiiD4w920VC94T3SBFPxfgvjU7b8Y2R8j3Cu2spOjxLBt/3TqxqLPuXaGVe0j4DyaNpzq7sWbEg9w/EXbRmOV+2sXYKvpgIxC3UL9/Y+i"},{"chapter":"Mirror Labyrinth","open":false,"enc":"6CHT3KEK7uKTA1Ebcbp3vge2aXcwh17RqArMv3hw5wxKm64t9xWL0Y4sn+2nliI4KBvVJBzAUJXwyivR70t1THeRX11/S+NKwRgSnJC5u+G5Nagi1pQWiEvvl9pbRV87yg12di9wE7L+eznblubo+HCufr7UPMxPzHmDINQCXyL+mgDbadSN0v7w3SxZeqwbsbqcO9Lp25eM4KWG3Ec/xFtbCzCM7iNrTJW9/Nx6J6JKq15RMjuQRxCL8b4anOIlWMUQ3Wjx5Q4E23ScpDOCob0mv1TjaR5y3f36"},{"chapter":"Mirror Labyrinth","open":false,"enc":"D0hkf3nZE4xeUPUOlwu05XFMMsX5H8BWWBbgEAEVTkysJWBHqAS0Y95r4TOC+Vx72tR8YvQIkJ4l2AyslJh73lYcdbl7pl0lTnw7DcNnOlGwaD1Dmn7GjePvl/S37R4SqBS/ehYDaycs6WrVEORzxUGKLaZx6gUevB000GXae6c3NVcDnkJDa0mNlIKGR44juuRFnuS5xkJTWpFYkKjPrTlrjTLRcf8YIjv5fcEsSXhiUoLc8ZB2aCFnMEdC8wBHUrg3xRxLImuIDFokoAOkVpO1kFqpaJOMRmV/"},{"chapter":"Mirror Labyrinth","open":false,"enc":"Xyc8DKgAlunZuZ1X5q8YT92bQEpTbxqOmfPi5MFMgVZ39nQPM86gM2yKixOY0Y2/Ky72ToWfWOJ1hoUvSpAPAxzZ/AQ48rT6Q8XYul91rvFfyJmy+l4JhS65cU7tj2NkdYiN90oOjVIAaAi9U22uCP36DmHAtp89BbEnFQdaaPsn3TUop5GDXCGhr8AFUxADkp3kDofXMo6fyxlhggDf6ksh5siTlTYWprneBtXAHVqJzXypUBsIFeAfs5Y+6mapX812F5VIxOHuRzkjNIK2qDCMP1F0rrInKLpv"},{"chapter":"Mirror Labyrinth","open":false,"enc":"5x1aipZTpbqWxYlNE5DcfkgIwh7HDucRugpFHdGqQNGtvwTAkM6UUw2kH6rygJ25+najuYgViWoP1Wvi8OkQMULge7xt0ae1K8iZtJyxwsh/fl1+fNo5qrAV8c/tngebIDYT5gFUudzx6Ennyet9ZpDlq5PCUPgWxkaBj7L+5Ec25C78pMmDHtEuR9NAV8UAFxStRUIUBrE/nad2AlQT6k+EH6Fc9s46qCxvJnhSCWqEvGwGVIKt2B9vBOKwzfu31et0mIoHyCIf3iaU0cYiTt+OQRWocsuBnuEQU4I="},{"chapter":"Shattered Seals","open":false,"enc":"RAixPV+ZuUvBISsD3HmFsRNYdZiPhcWM45dZVJo66Nors9qPjkdJ6jc1azoOCvJOxtfBs4LPwxH89bQw+n7J888rBb7JlUFl944X7zn6OuSkZScqMkwfRCSq4RTnADN7du8KqGDEDjGylQxuR9MByhtX1TThFyjLhsa9+ZpYG2R3ZOLWspnd9NgyV0B42pLbfEkE7PHU5n3XxaAj1hSAz15bzn0iX1AYGzLzqv30yFQOawUAYfQuWzNN/+5Wnbkteyjxl7nMAJUWgbUhSsX/pW3YIX7f"},{"chapter":"Shattered Seals","open":false,"enc":"N7vPin0kPEVIhBrb9vbw4jB3l+krrgopSNTsvoan1iZEWFcR1300sCr2nZty4RlQ0x9TTBJtBx5mop/qoLvIzhyvIrXYhbrOW2DkGJ+KBgpCqgfW7B3YdLoLZVhLsJ6pv3/EVTLJ8aQOoYCDTRgHv2L53IxLR/6TMKnZeQi0tZthBQH8EExrtylhZPke9Kv+DCPq8olGdBtBgYkBqrVnClZcWMaZBacbMATH2JIJkJVzMXgRUoo7TMrV2pjiA+XBeaxDx3JGHwe3XipxKVdVA8Zj8PJN"},{"chapter":"Shattered Seals","open":false,"enc":"2YEkI38P/nhKf/aVyFCardK1BsWttJpFi07OZZIthkD5BvDmvM7UYUg5HVhLu8V7w7BQLIeJHbs4lOkYQ7okq704pqC+AVzjwjLOG8dMuVUUF/M7FUGXDwcZ0vC7t+i0K3prqIzjWf4/AoKRpOSd/gl3HXZp3NmZ/9lrMjlzWyOXiIeZ58LJRHgY314kKZeOHsggsf/IN14DtzIhDTuZulKLOagTOcwX6f8d27pvAXxDZ7fB2mRab7QPKVZ9j1q+9owiMqLbE1xJYhGsFEsIn+NUku/H"},{"chapter":"Shattered Seals","open":false,"enc":"dJp8BR3nAn7XvEtoHYn1lPTUjzK+D9Y8ucmubDTmnhRaHDxxf3NB+24Rd0/i6BwxTMqqBh4aPmVKifutP5nRWZKz6qfvDrwT0AiJkcKwuysJFFINZE7smdLL58Uk783kNhGTnEdgtSymrA5TwpFJwXkcN4dEz00khgbFdBxeawVJXLfsoaiSkQ5XVOTwQ9XJsM5jvMj+BU35HCvIODOmGi10HMuszRmnti1EyDPETGWcdTyzuBD/kMu/H4Lk+rHLWD/+bFVDY623o+Tw5JqHPC1tq42L"},{"chapter":"Shattered Seals","open":false,"enc":"SRxEr8BVYDT158YXKYC1D4ooMqovAjB1kZnF9W8aWskB4bRayYgf4O1xc2GWvRxPafiiq8pYPVV+9PMqNMQ57CrbLPfAdMVKUGfCXVZQ0yPYY1yJX1cIPKgvVsHMaKYXpZA0SgZeJakim1TW9uLqmG6wuKQggbmoynmh54s2IJLVKiKvsZ1qxDYV9pNc/kJVXccGx7TnBPBPisY8I0JB7UCvB9k7k7M+9IWU0ds9W4zZAFmc1DAwLtdeEjA/0D3f6+H3ClSeZauxEZ39GU87fgAbQ/CN"},{"chapter":"Shattered Seals","open":false,"enc":"aZlXgM699VEzaLerOTGaTzE02/CvH2McsFebp72n5vGtzQzZRMqQGBDJhWdqEuGUGcPrgd4cXpNe4s9bIRrRrjzp5UKQvi8IcjILQc2jlh99YnMVHU8YXIATLD4oYHZeC1u3eQbW+AMSV8HkIgO5k2it69Eo4s7suj6Mh2WesxX8t/8nAAkreuWBgcKplxUgl5WbCIBF+fY5Dg2j/Tx5t/B1E0tF77CrGuLifUe1ePj6ML2rAJIskIMUWOwD5TpPntHSVXyh+E4yk5tq8G5Qo2y9U/YY"},{"chapter":"Shattered Seals","open":false,"enc":"qR2BdIUU997yrn5AP9aW97WIAjap3jpWrbyo2BQ+OueSt7kqF77uIDuwGS6SQW/+XzPJ4+4KqkoDNW1jfS+0qSEfsOUUteYLAdY3A2DgIuLt2GrWQArkw5ErfGLu/6KL+n6+jr2zQ/F/U9uOBYdWrn9LWCkeg5g846if0eipF3Snuz4sexQ5QA3xeWk7i78yjoMRZ6IvOIKzOAguSWHn9pqyGeVSK/+EuAIo5x6rn79CZ6Nw6xvWQaXEWiS46YJzsrjFrLyano1tBddE3vj3c25j4kXo5A=="},{"chapter":"Shattered Seals","open":false,"enc":"t752uMhufO57Q0v0EQXPHX6Ywn20r3KOlGlwXeFXETGZraqHqhHhNVKYTESpCHKBfSU6nWqXIapD4E72HPZxyw8WgacqrKJqdz2YTHLCsQeFgPqNesF5lk1tSAJ7HkRXhyXqQ9Id4GXim3QuQ5qO43qDYoEAaaZPPr18Kk5e9sPJ4sTop3dVLlAwtCP2gJ5+aotDEuVqdX7yj/k7GfqcifdoSi23x1OSDE4Qn+5IkBRBTn4PlgduwXD0EF8TotcA5pHY0cJT4kj2KhubvXQ5JlnXNfj6XA=="},{"chapter":"Shattered Seals","open":false,"enc":"c8l9US6qcl+LBGOIRxY8Pni5zRTFOz8LahDp+j9wV1eB9LBjzm3TlnpDruWKaY9sM3Wg93tM9VkjNp9BJqEp+NEIWoePnvP8lN8vt6PaRsZAauhZm5CslQd8BLQzNj84PPGkggfOmYSp9vitEe/pinQQ9BGfujNvMNGL4i3QpfVjIyatE4Kwpd+iIQHz/AFp8TEqJZwjK8r28W1SY2MhF7cqo7yvbeZ6Q8toA2ptpKcRiX0qlwIAyAbgvpn89tgeoBjXhm9QrLMj4mn+lbBtvgp+tkr2jg=="},{"chapter":"Shattered Seals","open":false,"enc":"jCoODPoHhMS/hL+J3y1w30gPdUdLp23eRme02XKjYrG48TcYjrwkwa41kSUIhxlE+4zNhGTIU6m4u+QG49GWXtyD1hFfeM+NCw+mZfiwPT6S4H3mEe6lo/WGlFkpZzhBmNyQGqdtCs9npePDCgjBTnJIWvBnUSsHz45VORtT+Fpr7ZtIiGaPuONxKwQey8m23lLnaPf8Q4CerrF9VYjGIoJPDt5rtXrP515/Wge+rtoBjdDY1VZAdkgYjcILLaRR1LE5B/FP5Lqkdb2vZ5+S7+6zqhz0L6Q="},{"chapter":"Polar Vortex","open":false,"enc":"EHkaR3R0jhB7nT3vDwtbSB7bVNblOIXSTWPJrdZly6t45uqvQwxzvxTaUm+uxaHiCJWhNodk0df17JJdopxAyJfet8spMiYBBCWrPluMWseMMuFcw0QbgVoIPd7PBU73myhD6toW/w6SlUJ6kSY4hfxWd+kQY0NFu2gGUAKOiZtAeNizeC7fYvzRLK4KJ4JeB0xg58irCO5Pfq4dlA/DX67/nKLk8bFKJnfQiiyuDR5x8eJxsiMv4Cp80nVHUxmM8ZAJO4kO7QHHsYXt9vnwXNiqVMpHFA/BrXs="},{"chapter":"Polar Vortex","open":false,"enc":"bjkDn7m4UxN9vloyGb5srPgNHw0JJ5v6fhkeikpZ2Qnq9a7tqIJ/wo8rpJswcq0Hz1E6fpIYT4yaMxl4JgPB3bzokpeawKC68DYR75nRQCopBjf7Gk1WwgVJzat4/fU3F0tJE13vrxLmQvYoMMxRT7+xZXpXQosmyz2uT0MhiVE4XV9h6n9x8ouVl+HaTJNEDQoEavaCFY6ehnt3pn4X3Xyg70M5rAhN2DoUeUKeE7yc6wZHS6dlN8/jbz2enbDQ8Lp1Jw4PtjEq/IUIwP564T2OAj5qSd9Pj18="},{"chapter":"Polar Vortex","open":false,"enc":"FGzqsgqr/F85GdZLwD5gKA61VwFPvSU737PifYP98w4Yy3yhCYF4B0hSa20LKYn0Dd0z1PXmK7qKSKizmpYqfXhJsPhbHj7KX1M0PyFeYsiEGNBK51g7v4yLwMzWOVa24bLkFn2moBaD/m7Xdea1Nkdpb8vjeu56wJHQBEb9uq67tixqLIr43nNzFlEfeD4kTynlRVEOXZInUZgj15vaF5cfeCH7F2dumX2GtRjt7OBYVNNHneBWLbaH1OY0LtT7C+sH4IWZCm57L59Sxx8j42M5sfKQzcWZskA="},{"chapter":"Polar Vortex","open":false,"enc":"kfZCCwwi8SukRnuGmDRqO5rvQcCh2ZBfkxcMMOALzAxz4HgzD9sLbdtZIiANkjbjpkCCGvzd4Eg5pUjc+jSFlMy6vdMxPI5Xwar+mJ9/f/Tg/gCWnZBXJfB/ilISkfV+GPP1O+/2TifFNCslr/ZhCS++D5DJ0WJnrLyweojJseMO0vUZHUlzN3YINM4Ke7N3Tma2ZRLnvXj7wi883kNdCAQe9I2MsuO8WNsxlUJ5qkGicgIk1Lh1/XHB4w0TtNkLXrkQxCthLDbjpI5bNYqX3aQAr/I+1CbjMLg="},{"chapter":"Polar Vortex","open":false,"enc":"u0JS6KvnSayqlaQCtvfw7kX12NfJhxfXieSdEWwzxAKmOWxgyhJg+oRm00dJhlh7fCSPTAK66pNeAru2E4NYB3BiqUb9eqQWrcXhk2rthlrAnWLZOO09tz0IvOZdXgPpU43cZLgVWc3MvRlsI9Ca2QwDaH3AyE28X2wmbxEyIXtAbvw3/hUpMO/48iW1rrxik6CCG/p3ZqQguArej4Xp/EcMUbRh2bUVOSBS9r8boHfanbHtb0N9VG2VnWbC/iRNh5Frz6wJbAvnNDTMR3AkEjKdzmLVE+DXppM="},{"chapter":"Polar Vortex","open":false,"enc":"KeEZKAndnXJjYawEdTlIq5uWB1vaX/GD5jGCSM0BpHSiAyT3DeIMCuwVyRXnyrzq+6SBQhS18r5kNy81/4ji/lqETx3uA/YCHnt9CBvqO/AQe51Fe/i0DtgAWVexNZkTFa6hbAuaJRy9a1jEy5HTzecD52NsexC8RAQdzVIOUikBl6gWaPLSpHQ4rPzNb96MTrwWLBK20ELnJXr9aqv2SQsPdeCJXOrSjHy6ccWWx//pj4tOf6ogFW8SifFZ3eh3GAZGI8f6k9P0rphPBLHpQUSQexIf1oN7S8s="},{"chapter":"Polar Vortex","open":false,"enc":"kc+HSpF2d5qsp1dmqOPd2UQpxv86f1W4Cwjx9+5uIvJQKp6R0JHNxoRcdqGnSVj1mEZYxporAxDQXYoE79JUyLhRnqSjhv/Fl5byJJ9cKlhu1YExdJ3LfB3chQB3N82vRXvC3y0PtjyhOYMimduD8Kxw4QRC57RvRVg0sBAVzvhryFkkMxl1LqMJmTkdIzrvAVe2LmMs6L7Cb6dk+5QAW+UuCQHwKPNNO6fepmMaDZjOzP8UryyC+oa7deeiCDiMuN3JKkJPrcbzqe6lYudw3+4ZN8i7o8cqGSZN"},{"chapter":"Polar Vortex","open":false,"enc":"d4qP85IPIkbGG7b1kBlHj9BiLv9ZAeptnf1LZj+4hTLjLyGqthdYv16zXuAP7meqA9LM8V869miV1HpBG3VgTpJQ0JV/D1Xacajf2tvBJUbibq3Kh/X7DRuhqVugjQqwBqu7uIv8pLwwQVAp1NEJ+0d1Kf2BNUngT+VHhB7ORWV64doakLX3hs9wFwCo5hAATztKp58g+TWKnB5sPoDbaOi9xd8pdyUEkrcftH8u7UT057PVk056Y3rxoftnilCGxf3ZriELApSGqkAV5zKjwDI1olgPQhyTAg46"},{"chapter":"Polar Vortex","open":false,"enc":"/xg17eH3XX3YSRi697ZM3XxG10at1ELQTWhRfOEAVGpSman/2doh5AbmD5QgzXVzv0FeJ/lbSrMt4AHpu5jgdKqNhKnXq7TbIlJIXhRGrFjFHtwdax/3mVPLF1ZTNy6c+mYo1807mvymJBMk2mFWEg4IklTQUOP3TURAQC03CsZNXgqgzF12fik/55AVCodkoPf25E63kn7pAm3Ovv2/qjzruETzD5yvg9tNg/e55/ZfrgGD+2gHYAVA/yiT/G28gRU8c3ZMQLQzAoL+tthh+FbrjJ8zUiCO3Gbx"},{"chapter":"Polar Vortex","open":false,"enc":"VA239dkkR+bNZV/g1t6lLQV13mL+krXSjtcOUlLIhIGAJcRPZquOJlB44xxo4kloXe7Jeg9yjXJGrCATnoE59cRuiZm8T6/3k5WTQdnGPMoihyxAz2oyi3wcVzFfZk+WDrdtwlI1Vpo/A5lCJEapewqCfVy0nnL1j/rlEzxINVIRsEa1vWkFmTpl0A1fAPWwUHplP5QjCNPJRttltbL+WQhZkfQ1Tswe1P208kxfiOX7mHJvjnr2hVvHKo9leVpAMmhJ4djpreJ3FIqejUmx2IXRjD2RJP39+kCukg=="},{"chapter":"Glacier Core","open":false,"enc":"I8iLXEzzpq/irBd++8i/5oPQO14hMutK0GhRdIst2g5QTqx+pKyUttvinBgTwxJj76zO4DoxSceQMECFSAZREXQ6xUVQuA6wpsnjt7h7++8L9+6BQeHzZ2iRUfdxrCgeL3/fU0pdZtsrVw/XFcxuQYKGR33sk3lYJHWaw+XjCKP1BCXqDBB1t36+cHovM6ePnJUQkKCqDomTcETbHHOfPhu3rjM4lqU6dKzBF5Hm7Q5mj0KNsoKDBZBvKImrtze14MAMJSsysFnTFrHs8Z8GeGITLi01u2bSU3jv6sDIL6OCHYnkQm7N/juB"},{"chapter":"Glacier Core","open":false,"enc":"5nT14tVtGXbPSKb03fW9mVHA+cbJ2omLWKQFw7v9vGI4sNlhaRauFhPArou4hO/t76FAtFcoQoEhfjmFHHb3LDQ+EZLh1RDw8fgLhWNMKpmkCfHdLzbnV8OIoF8072lWgd8V00FolK09EBWQq0WuykFCmJltU3zmYqY89e2Fif7W4sfRzHlbeflmJABXJvcaqyvFY09XE6dwDXpMvvijPc2kQBvc+0QwPX32HT2Vifkkt+nKV5J2Yw7zaeBihHyrCIvcR1AjiSVcvo0ZCJwDkkpmTlRfvD48J2C69M0k39r4Wa9pD112L+dO"},{"chapter":"Glacier Core","open":false,"enc":"JiZLjpSZYcxklfYOoyFkb2d0XxDyXjpdhrh7LM66jrb5gAvD12wUB6C9yhxAPpmo36vCNqdc1+nr4X0IUMx4HZ/zPfB99G4I2qZiVXc2vPNt3Q7OxBNLHvb9ymArsM0JbpnjzWonuRlma07pDWbcA8Y+evCSUjDsxsUfCQjoY0mZQI5rT0NYLWVVtkHAA/y7ySsgZXZg5bM2z+KVbP+RaSz98s8JMMW2acE5yHhMoOXxlId6LAf3D/ngc8ZEplxYekICw46O3E91eQHyiKccruHvkcBsXMpPDLMAx81qBzCQiK4Hz0R8mxQy"},{"chapter":"Glacier Core","open":false,"enc":"UaErqAHvD8xgrmA1yB6GdOl37U5lP09oDBQO9N4Ek+MRcUFTr3VXicSnhzqD5Hfa/QpSQecWJ9LUrq4oOLu1wqs0xXDpa2BMT6jNdwUsUWfOyi/C9VEMH7VjyckeuIBwL9CP8T3u1iu9kHyV7WsPl4WLyDUFk7WjW784hxWmU0eT04pGzdwkOpgQASPoFLNYnx2q2Gc/Qxj4rv3AFn5P7QBLFc24GAnrqfVLQnd3U4SJOEIou+vqApijvKaPKyMeSt236SKTYwKapry+hM0hJ821mreU06+mTFI0NjzxC37mTHuPAjJmMzOt"},{"chapter":"Glacier Core","open":false,"enc":"qZXx1ZKxGoT2JqsAnL6sed4T81opQipr0OsHoVPWe82joBRHFgky+tfoxgPRIr3SHhsZuvDP5y0ojOA6BA0m6BysZYVI0q/4NcIeI6VBH9zVwijrjLM6Bj8SyPYLqCxqssU2ukcmWExZWJVRLOLSRLt3micNLNjTwaNm/HyW9dQ1yWnlCADLEBtN58zbRYh2Bgo0PRVkS2ugcKcEnNwr0Q3zqJ5fEUH5CaktTF6zWs+f4K7j+qT+pwns6D7vamuQ1dMcHx6TQWnFdHfXWGmSIoGkPn4Law6IrAyVZa4qDwLhRAcHaI6JoY5p"},{"chapter":"Glacier Core","open":false,"enc":"CZBfydr0S8v8TzONfb5dfFQEThTYKVl1jv6ZS3XOQWN785e97OyRC2u9SbJ4dXoEVaNw/Raok2HkLXx+esvG4YbPK1PHsEO8lt4oKMQwcIV6qK0/3qwHD+u3MnsUz/ay9JpvaPsdLbokeCDPiwQDayS3f8L+trXjJ29tl+Bj+PDa64Qc5e6ymRRnaTUy1ur5dZD8NV/s21x2w9hEc0iiPIKMTJ0xFy0O+xQXMmHiQ9yjut2dtZTiFeYnFbmUHS4wloXZsWwcgaiAT9Hcj+RA5BmWODfC5JGSFyQdtkQvnYIuY2mjRF/b6SQF"},{"chapter":"Glacier Core","open":false,"enc":"o22Gcc2hsskCr8cQx+kIC7i5QttaoojOLU8Sc5BiTrUCOUe4mwDOruUS7e1K1h65svoormG9nhUX42fwiRY/tdwJrTADwYlc32Ulfs8dKVB4Jm1Vh4yNxtvw7uv6y2H4N/Cwv6hWKxsy/z5E69+1rERK6LsEhXdsUXrN7tXs99PHVGJ8czVNbHcVm+1KFCe0t/zI7lsQAQkBbvMajMGYXH/u6EQ9FETS1mtH8aufxF+Egwxq8+MEWHqt3dhyPQKAOn4qQn7UWNNWxFMF9CUnGWsWmKZfUnRQo/hC3aC6fiUGLWinSDRIMRyh"},{"chapter":"Glacier Core","open":false,"enc":"MKlUAa3gxyr/9xhqwxqwg4wU48MqMXJMEvxRdmzvRcP1FH7AxH+JuRsiIarJ+l40gADYTe+Et466lmcyVCfhzJipfNzaP9OVhRLbKQvIzbpEX9ixX9QAm5YKqyBE7ZtIuRSXS5RmLm5yb+XON/WlSFJI4I5OwuWe34JyzXbyS4j/+rhPYk+UYhaNReF5Q7nAc5t7xebBKPvxjyTf2n/uj1b+Z34c7aH4yKqUBVgQZROWxcTaBpflI5umjb5/oA7WUdPmJcQVBq6n4vVohyKqScAIff4MexLup2Dl+VBHUJt8NxonFbWZz61V"},{"chapter":"Glacier Core","open":false,"enc":"w/tae/lINEd8jzRxD+BL5HFmosCd+SZQCBRUNJO5WtynhaAezauW/Zh65xhFZi8kpSGct3x8BI9xvqaY6VoPx0/jlY7+uHtxM3OEJR7RuI2hcLxCQjXzk9FMT41exxwQddBrP50ztZho+5T87Z+WFeIcdEmMwo6ASeZaxH2BeYKqsUkJ0HVRfpRTeBaLvB0RNjEIQQb21tPQKDP0MHhcQZPja6Y8ykeDCwHUF57YzqxqTmV9Cn/wyYuL6JytDzo8X/wmxRYhioVZsSAC2FLLl52KcZ9CUQWYRg3gBd66Fr2lisX7H/eq1xKZ"},{"chapter":"Glacier Core","open":false,"enc":"BjWiYgoE4B+2rAFjmZS9ddZmwb+BG2iVIr5/aCXRrtrer4eZsIGVecLJugIUnBMIRLI7xQfV1+4yy6wLtsAqZbUdhumkZKfsCkvhevrRPqX9THGclcEIvRWjOxRt8897SmVR2QV/EO8WdCOjdlgI4uMgm4YXPnaAdq0y1/DTz69QHnUqBIa8xQw1HUii6vUqFDokcqAFOkpX28UJF+nSVuejmhKYWzE9GlQX5Fu6VQ57fTVNlirXrv9Nl95tp+d05/JAkxUgGWEuAgJUVujWeBzzvs+w1MfR5zHTz3kYQ7yhnuPUfwejxzNgxA=="}];
+      const TOTAL_LEVELS = ENCRYPTED_LEVELS.length;
+
+      const LevelCipher = (() => {
+        const SALT = 'FROST_GLIDE_CIPHER_V1';
+        const cache = new Map();
+
+        function fnv1aHex(str) {
+          const bytes = new TextEncoder().encode(str);
+          let h = 0x811c9dc5;
+          for (let i = 0; i < bytes.length; i++) {
+            h ^= bytes[i];
+            h = Math.imul(h, 0x01000193) >>> 0;
+          }
+          return h.toString(16).toUpperCase().padStart(8, '0');
+        }
+
+        function streamXor(bytes, keyHex) {
+          let state = ((parseInt(keyHex, 16) >>> 0) ^ 0x9e3779b9) >>> 0;
+          const out = new Uint8Array(bytes.length);
+          for (let i = 0; i < bytes.length; i++) {
+            state = (state + 0x6d2b79f5) >>> 0;
+            let t = Math.imul(state ^ (state >>> 15), 1 | state) >>> 0;
+            t = ((t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t) >>> 0;
+            t = (t ^ (t >>> 14)) >>> 0;
+            const ks = (t >>> 24) & 0xff;
+            out[i] = bytes[i] ^ ks;
+          }
+          return out;
+        }
+
+        function base64ToBytes(b64) {
+          const bin = atob(b64);
+          const arr = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+          return arr;
+        }
+
+        function deriveUnlockKey(prevIdx, prevGrid) {
+          return fnv1aHex(`${SALT}|${prevIdx}|${prevGrid.join('/')}`);
+        }
+
+        function decryptLevel(idx, keyHex) {
+          if (cache.has(idx)) return cache.get(idx);
+          const entry = ENCRYPTED_LEVELS[idx];
+          if (!entry) return null;
+          if (entry.open && entry.data) {
+            const obj = { chapter: entry.chapter, ...entry.data };
+            cache.set(idx, obj);
+            return obj;
+          }
+          if (!keyHex || !entry.enc) return null;
+          try {
+            const cipherBytes = base64ToBytes(entry.enc);
+            const plainBytes = streamXor(cipherBytes, keyHex);
+            const jsonStr = new TextDecoder().decode(plainBytes);
+            const parsed = JSON.parse(jsonStr);
+            if (!parsed || !Array.isArray(parsed.grid)) return null;
+            const obj = { chapter: entry.chapter, ...parsed };
+            cache.set(idx, obj);
+            return obj;
+          } catch (_) {
+            return null;
+          }
+        }
+
+        function clearCache() {
+          cache.clear();
+        }
+
+        return { deriveUnlockKey, decryptLevel, clearCache };
+      })();
+
+      // ============================================================
+      // 2. BOARD VISUAL THEMES (ARCTIC, AURORA, DAWN, MINIMAL)
+      // ============================================================
+      const THEMES = {
+        arctic: {
+          label: 'Arctic',
+          boardBg: '#09111f',
+          wallBg: '#0f172a',
+          wallShadow: '#0b1324',
+          wallTop0: '#2a3a57',
+          wallTop1: '#18243a',
+          wallRim: 'rgba(125, 211, 252, 0.24)',
+          iceA0: '#162b46',
+          iceA1: '#102238',
+          iceB0: '#13263e',
+          iceB1: '#0d1d31',
+          iceBorder: 'rgba(186, 230, 253, 0.07)',
+          iceSheen: 'rgba(224, 242, 254, 0.08)',
+          water0: '#0c294a',
+          water1: '#051124',
+          puck0: '#fef08a',
+          puck1: '#fb923c',
+          puck2: '#ea580c',
+          puckGlow: 'rgba(249, 115, 22, 0.8)',
+          puckRim: 'rgba(255, 247, 237, 0.85)',
+          trailRgb: '251, 146, 60',
+          crackStroke: 'rgba(186, 230, 253, 0.65)'
+        },
+        aurora: {
+          label: 'Aurora',
+          boardBg: '#070b18',
+          wallBg: '#11152c',
+          wallShadow: '#090c1c',
+          wallTop0: '#312e68',
+          wallTop1: '#1e1b4b',
+          wallRim: 'rgba(45, 212, 191, 0.28)',
+          iceA0: '#132a3e',
+          iceA1: '#0d1f33',
+          iceB0: '#102437',
+          iceB1: '#0b1b2c',
+          iceBorder: 'rgba(153, 246, 228, 0.08)',
+          iceSheen: 'rgba(204, 251, 241, 0.08)',
+          water0: '#0d2645',
+          water1: '#050f20',
+          puck0: '#ccfbf1',
+          puck1: '#2dd4bf',
+          puck2: '#0d9488',
+          puckGlow: 'rgba(45, 212, 191, 0.85)',
+          puckRim: 'rgba(240, 253, 250, 0.9)',
+          trailRgb: '45, 212, 191',
+          crackStroke: 'rgba(153, 246, 228, 0.7)'
+        },
+        dawn: {
+          label: 'Dawn',
+          boardBg: '#120e1e',
+          wallBg: '#1c152b',
+          wallShadow: '#100b1a',
+          wallTop0: '#4a2c57',
+          wallTop1: '#2d1a38',
+          wallRim: 'rgba(251, 146, 60, 0.28)',
+          iceA0: '#26203d',
+          iceA1: '#1d1831',
+          iceB0: '#221c37',
+          iceB1: '#19142b',
+          iceBorder: 'rgba(253, 186, 116, 0.08)',
+          iceSheen: 'rgba(255, 237, 213, 0.08)',
+          water0: '#1f1636',
+          water1: '#0d0919',
+          puck0: '#fef08a',
+          puck1: '#f472b6',
+          puck2: '#db2777',
+          puckGlow: 'rgba(244, 114, 182, 0.85)',
+          puckRim: 'rgba(255, 241, 242, 0.9)',
+          trailRgb: '244, 114, 182',
+          crackStroke: 'rgba(253, 186, 116, 0.7)'
+        },
+        minimal: {
+          label: 'Minimal',
+          boardBg: '#e2e8f0',
+          wallBg: '#e2e8f0',
+          wallShadow: '#0f172a',
+          wallTop0: '#334155',
+          wallTop1: '#1e293b',
+          wallRim: 'rgba(255, 255, 255, 0.14)',
+          iceA0: '#ffffff',
+          iceA1: '#f8fafc',
+          iceB0: '#f1f5f9',
+          iceB1: '#eef2f6',
+          iceBorder: 'rgba(15, 23, 42, 0.07)',
+          iceSheen: 'rgba(15, 23, 42, 0.03)',
+          water0: '#cbd5e1',
+          water1: '#94a3b8',
+          puck0: '#fca5a5',
+          puck1: '#ef4444',
+          puck2: '#b91c1c',
+          puckGlow: 'rgba(239, 68, 68, 0.45)',
+          puckRim: '#ffffff',
+          trailRgb: '239, 68, 68',
+          crackStroke: 'rgba(51, 65, 85, 0.55)'
+        }
+      };
+
+      const SPEED_MAP = { slow: 12, normal: 17, fast: 26 };
+      const SENS_MAP = { low: 34, normal: 22, high: 14 };
+
+      // ============================================================
+      // 3. SYNTHESIZED WEB AUDIO ENGINE (WITH MASTER VOLUME)
+      // ============================================================
+      const AudioFX = (() => {
+        let ctx = null;
+        let muted = false;
+        let volume = 0.8;
+
+        function ensureCtx() {
+          if (muted || volume <= 0) return null;
+          if (!ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            ctx = new AC();
+          }
+          if (ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+          }
+          return ctx;
+        }
+
+        function tone(freq, endFreq, dur, type = 'sine', gainVal = 0.12, delay = 0) {
+          const c = ensureCtx();
+          if (!c) return;
+          const scaledGain = gainVal * volume;
+          const now = c.currentTime + delay;
+          const osc = c.createOscillator();
+          const g = c.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (endFreq !== freq) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + dur);
+          }
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(scaledGain, now + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          osc.connect(g);
+          g.connect(c.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        }
+
+        return {
+          setMuted(m) { muted = !!m; },
+          isMuted() { return muted; },
+          setVolume(v) { volume = Math.max(0, Math.min(1, Number(v) || 0)); },
+          unlock() { ensureCtx(); },
+          slide() { tone(240, 420, 0.11, 'triangle', 0.07); },
+          wall() { tone(135, 62, 0.09, 'sine', 0.14); },
+          snow() { tone(300, 180, 0.12, 'sine', 0.09); },
+          bounce() {
+            tone(660, 880, 0.12, 'sine', 0.11);
+            tone(990, 1320, 0.14, 'triangle', 0.06, 0.03);
+          },
+          portal() {
+            tone(320, 740, 0.18, 'sine', 0.1);
+            tone(520, 980, 0.18, 'triangle', 0.06, 0.04);
+          },
+          key() {
+            tone(587.33, 587.33, 0.14, 'triangle', 0.12, 0);
+            tone(880, 1174.66, 0.22, 'sine', 0.12, 0.07);
+          },
+          crack() { tone(420, 140, 0.08, 'sawtooth', 0.05); },
+          splash() {
+            tone(280, 90, 0.22, 'sine', 0.14);
+            tone(190, 65, 0.24, 'triangle', 0.09, 0.05);
+          },
+          click() { tone(520, 440, 0.045, 'sine', 0.06); },
+          hint() { tone(740, 987.77, 0.15, 'sine', 0.09); },
+          win() {
+            const notes = [523.25, 659.25, 783.99, 1046.5];
+            notes.forEach((n, i) => tone(n, n, 0.28, 'triangle', 0.12, i * 0.085));
+          }
+        };
+      })();
+
+      // ============================================================
+      // 4. PERSISTENT PROGRESS & SETTINGS (SAFE localStorage)
+      // ============================================================
+      const STORAGE_KEY = 'frost_glide_save_v3';
+      const DEFAULT_SETTINGS = {
+        theme: 'arctic',
+        volume: 80,
+        speed: 'normal',
+        sensitivity: 'normal',
+        showDpad: true,
+        leftHanded: false,
+        haptics: true,
+        reducedMotion: false
+      };
+
+      let saveData = {
+        currentLevel: 0,
+        records: {},
+        unlockKeys: {},
+        muted: false,
+        settings: { ...DEFAULT_SETTINGS }
+      };
+
+      function isLevelUnlocked(idx) {
+        if (idx === 0) return true;
+        return Boolean(saveData.unlockKeys && saveData.unlockKeys[idx]);
+      }
+
+      function getLevelData(idx) {
+        if (!isLevelUnlocked(idx)) return null;
+        return LevelCipher.decryptLevel(idx, saveData.unlockKeys[idx]);
+      }
+
+      function getHighestUnlockedLevel() {
+        let highest = 0;
+        for (let i = 1; i < TOTAL_LEVELS; i++) {
+          if (isLevelUnlocked(i)) highest = i;
+        }
+        return highest;
+      }
+
+      function loadProgress() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              saveData.records = parsed.records && typeof parsed.records === 'object' ? parsed.records : {};
+              saveData.unlockKeys = parsed.unlockKeys && typeof parsed.unlockKeys === 'object' ? parsed.unlockKeys : {};
+              saveData.muted = !!parsed.muted;
+              if (parsed.settings && typeof parsed.settings === 'object') {
+                saveData.settings = { ...DEFAULT_SETTINGS, ...parsed.settings };
+              }
+              const reqLevel = Math.min(TOTAL_LEVELS - 1, Math.max(0, Number(parsed.currentLevel) || 0));
+              saveData.currentLevel = isLevelUnlocked(reqLevel) ? reqLevel : getHighestUnlockedLevel();
+            }
+          }
+        } catch (_) {}
+        AudioFX.setMuted(saveData.muted);
+        AudioFX.setVolume(saveData.settings.volume / 100);
+      }
+
+      function persistProgress() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+        } catch (_) {}
+      }
+
+      function triggerHaptic(pattern) {
+        if (!saveData.settings.haptics) return;
+        try {
+          if (navigator && typeof navigator.vibrate === 'function') {
+            navigator.vibrate(pattern);
+          }
+        } catch (_) {}
+      }
+
+      // ============================================================
+      // 5. DOM REFERENCES & GAME STATE
+      // ============================================================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const canvasContainer = document.getElementById('canvasContainer');
+
+      const ui = {
+        landingView: document.getElementById('landingView'),
+        gameView: document.getElementById('gameView'),
+        landingStars: document.getElementById('landingStars'),
+        landingUnlocked: document.getElementById('landingUnlocked'),
+        landingCleared: document.getElementById('landingCleared'),
+        landingProgressBar: document.getElementById('landingProgressBar'),
+        landingChapterName: document.getElementById('landingChapterName'),
+        landingThemeBadge: document.getElementById('landingThemeBadge'),
+        landingPlayLabel: document.getElementById('landingPlayLabel'),
+        btnLandingPlay: document.getElementById('btnLandingPlay'),
+        btnLandingLevels: document.getElementById('btnLandingLevels'),
+        btnLandingSettings: document.getElementById('btnLandingSettings'),
+        btnLandingHelp: document.getElementById('btnLandingHelp'),
+        landingToast: document.getElementById('landingToast'),
+        // Settings modal & controls
+        settingsModal: document.getElementById('settingsModal'),
+        btnCloseSettings: document.getElementById('btnCloseSettings'),
+        btnGameSettings: document.getElementById('btnGameSettings'),
+        setSoundToggle: document.getElementById('setSoundToggle'),
+        setVolume: document.getElementById('setVolume'),
+        setVolumeVal: document.getElementById('setVolumeVal'),
+        themeGroup: document.getElementById('themeGroup'),
+        speedGroup: document.getElementById('speedGroup'),
+        sensGroup: document.getElementById('sensGroup'),
+        setDpadToggle: document.getElementById('setDpadToggle'),
+        setLeftHandToggle: document.getElementById('setLeftHandToggle'),
+        setHapticsToggle: document.getElementById('setHapticsToggle'),
+        setReducedMotionToggle: document.getElementById('setReducedMotionToggle'),
+        btnResetProgress: document.getElementById('btnResetProgress'),
+        // Game HUD
+        btnHome: document.getElementById('btnHome'),
+        levelNum: document.getElementById('hudLevelNum'),
+        levelIndex: document.getElementById('hudLevelIndex'),
+        levelName: document.getElementById('hudLevelName'),
+        subtitle: document.getElementById('hudSubtitle'),
+        moves: document.getElementById('hudMoves'),
+        par: document.getElementById('hudPar'),
+        liveStars: document.getElementById('hudLiveStars'),
+        keysWrap: document.getElementById('hudKeysWrap'),
+        keys: document.getElementById('hudKeys'),
+        btnUndo: document.getElementById('btnUndo'),
+        btnRestart: document.getElementById('btnRestart'),
+        btnHint: document.getElementById('btnHint'),
+        btnLevels: document.getElementById('btnLevels'),
+        btnHelp: document.getElementById('btnHelp'),
+        btnMute: document.getElementById('btnMute'),
+        iconSoundOn: document.getElementById('iconSoundOn'),
+        iconSoundOff: document.getElementById('iconSoundOff'),
+        toast: document.getElementById('toast'),
+        dpadPanel: document.getElementById('dpadPanel'),
+        // Modals
+        winModal: document.getElementById('winModal'),
+        winBadge: document.getElementById('winBadge'),
+        winTitle: document.getElementById('winTitle'),
+        winSummary: document.getElementById('winSummary'),
+        winStars: document.getElementById('winStars'),
+        winUnlockBadge: document.getElementById('winUnlockBadge'),
+        winUnlockText: document.getElementById('winUnlockText'),
+        winMovesVal: document.getElementById('winMovesVal'),
+        winParVal: document.getElementById('winParVal'),
+        btnWinMenu: document.getElementById('btnWinMenu'),
+        btnWinReplay: document.getElementById('btnWinReplay'),
+        btnWinNext: document.getElementById('btnWinNext'),
+        levelsModal: document.getElementById('levelsModal'),
+        chapterTabs: document.getElementById('chapterTabs'),
+        chapterHeaderTitle: document.getElementById('chapterHeaderTitle'),
+        chapterHeaderRange: document.getElementById('chapterHeaderRange'),
+        levelsGrid: document.getElementById('levelsGrid'),
+        totalStarsCount: document.getElementById('totalStarsCount'),
+        btnCloseLevels: document.getElementById('btnCloseLevels'),
+        helpModal: document.getElementById('helpModal'),
+        btnCloseHelp: document.getElementById('btnCloseHelp'),
+        btnHelpGotIt: document.getElementById('btnHelpGotIt'),
+        padUp: document.getElementById('padUp'),
+        padDown: document.getElementById('padDown'),
+        padLeft: document.getElementById('padLeft'),
+        padRight: document.getElementById('padRight')
+      };
+
+      let activeView = 'landing';
+      let selectedChapter = 0;
+      let levelIdx = 0;
+      let parsedLevel = null;
+      let state = { r: 1, c: 1, brokenMask: 0, keysMask: 0, moves: 0 };
+      let undoStack = [];
+      let hintDir = null;
+      let isModalOpen = false;
+      let isWon = false;
+      let resetArmed = false;
+      let resetArmTimer = null;
+
+      let anim = null;
+      let visualPos = { x: 1, y: 1 };
+      let particles = [];
+      let trail = [];
+      let flashTiles = [];
+      let shake = { mag: 0 };
+      let boardMetrics = { tileSize: 44, offsetX: 0, offsetY: 0, width: 320, height: 320, dpr: 1 };
+      let rafId = null;
+      let lastTime = 0;
+      let elapsedTime = 0;
+      let toastTimer = null;
+      let landingToastTimer = null;
+
+      function parseLevel(idx) {
+        const def = getLevelData(idx);
+        if (!def) return null;
+        const grid = def.grid;
+        const rows = grid.length;
+        const cols = grid[0].length;
+        const crackedMap = new Map();
+        const keyMap = new Map();
+        const portals = [];
+        let start = { r: 1, c: 1 };
+        let goal = { r: rows - 2, c: cols - 2 };
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const ch = grid[r][c];
+            const k = `${r},${c}`;
+            if (ch === 'S') start = { r, c };
+            else if (ch === 'G') goal = { r, c };
+            else if (ch === 'X') crackedMap.set(k, crackedMap.size);
+            else if (ch === 'K') keyMap.set(k, keyMap.size);
+            else if (ch === '1') portals.push({ r, c });
+          }
+        }
+        return {
+          ...def,
+          rows,
+          cols,
+          crackedMap,
+          keyMap,
+          allKeysMask: (1 << keyMap.size) - 1,
+          portals,
+          start,
+          goal
+        };
+      }
+
+      function showToast(msg, duration = 2000) {
+        if (activeView === 'landing' || isModalOpen) {
+          ui.landingToast.textContent = msg;
+          ui.landingToast.style.opacity = '1';
+          if (landingToastTimer) clearTimeout(landingToastTimer);
+          landingToastTimer = setTimeout(() => {
+            ui.landingToast.style.opacity = '0';
+          }, duration);
+          return;
+        }
+        ui.toast.textContent = msg;
+        ui.toast.style.opacity = '1';
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          ui.toast.style.opacity = '0';
+        }, duration);
+      }
+
+      function countBits(n) {
+        let count = 0;
+        while (n > 0) {
+          count += n & 1;
+          n >>= 1;
+        }
+        return count;
+      }
+
+      function calcStars(moves, par) {
+        if (moves <= par) return 3;
+        if (moves <= par + 2) return 2;
+        return 1;
+      }
+
+      // ============================================================
+      // 6. SETTINGS SYNC & VIEW SWITCHING
+      // ============================================================
+      function applySettingsUI() {
+        const s = saveData.settings;
+        const themeKey = THEMES[s.theme] ? s.theme : 'arctic';
+        document.body.dataset.theme = themeKey;
+        document.body.dataset.reducedMotion = s.reducedMotion ? 'true' : 'false';
+
+        AudioFX.setMuted(saveData.muted);
+        AudioFX.setVolume(s.volume / 100);
+
+        ui.setSoundToggle.setAttribute('aria-checked', String(!saveData.muted));
+        ui.setVolume.value = String(s.volume);
+        ui.setVolumeVal.textContent = `${s.volume}%`;
+        ui.setVolume.disabled = saveData.muted;
+        ui.setVolume.style.opacity = saveData.muted ? '0.4' : '1';
+
+        ui.setDpadToggle.setAttribute('aria-checked', String(!!s.showDpad));
+        ui.setLeftHandToggle.setAttribute('aria-checked', String(!!s.leftHanded));
+        ui.setHapticsToggle.setAttribute('aria-checked', String(!!s.haptics));
+        ui.setReducedMotionToggle.setAttribute('aria-checked', String(!!s.reducedMotion));
+
+        ui.themeGroup.querySelectorAll('[data-theme-choice]').forEach((btn) => {
+          const active = btn.dataset.themeChoice === themeKey;
+          btn.style.borderColor = active ? 'var(--accent-from)' : 'var(--surface-border)';
+          btn.style.boxShadow = active ? '0 0 0 1px var(--accent-from)' : 'none';
+        });
+
+        ui.speedGroup.querySelectorAll('[data-speed-choice]').forEach((btn) => {
+          const active = btn.dataset.speedChoice === s.speed;
+          btn.className = `py-1.5 rounded-lg text-[11px] font-semibold transition-colors ${
+            active ? 'btn-primary' : 'ink-3'
+          }`;
+        });
+
+        ui.sensGroup.querySelectorAll('[data-sens-choice]').forEach((btn) => {
+          const active = btn.dataset.sensChoice === s.sensitivity;
+          btn.className = `py-1.5 rounded-lg text-[11px] font-semibold transition-colors ${
+            active ? 'btn-primary' : 'ink-3'
+          }`;
+        });
+
+        if (s.showDpad) {
+          ui.dpadPanel.classList.remove('hidden');
+          ui.dpadPanel.classList.add('flex');
+        } else {
+          ui.dpadPanel.classList.add('hidden');
+          ui.dpadPanel.classList.remove('flex');
+        }
+        ui.dpadPanel.classList.toggle('flex-row-reverse', !!s.leftHanded);
+
+        ui.landingThemeBadge.textContent = `${THEMES[themeKey].label} Theme`;
+
+        updateLandingStats();
+        if (parsedLevel) {
+          updateHUD();
+          if (activeView === 'game') {
+            resizeCanvas();
+          }
+        }
+      }
+
+      function updateLandingStats() {
+        let totalStars = 0;
+        let cleared = 0;
+        let unlocked = 0;
+        for (let idx = 0; idx < TOTAL_LEVELS; idx++) {
+          if (isLevelUnlocked(idx)) unlocked++;
+          const rec = saveData.records[idx];
+          if (rec) {
+            totalStars += rec.stars || 0;
+            cleared++;
+          }
+        }
+        const curEntry = ENCRYPTED_LEVELS[saveData.currentLevel] || ENCRYPTED_LEVELS[0];
+        const chNum = Math.floor(saveData.currentLevel / 10) + 1;
+        ui.landingChapterName.textContent = `Chapter ${chNum} · ${curEntry.chapter}`;
+        ui.landingStars.textContent = `${totalStars} / ${TOTAL_LEVELS * 3}`;
+        ui.landingUnlocked.textContent = `${unlocked} / ${TOTAL_LEVELS}`;
+        ui.landingCleared.textContent = String(cleared);
+        ui.landingProgressBar.style.width = `${Math.round((cleared / TOTAL_LEVELS) * 100)}%`;
+        ui.landingPlayLabel.textContent = cleared > 0 || saveData.currentLevel > 0
+          ? `Continue · Level ${saveData.currentLevel + 1}`
+          : 'Start Playing';
+      }
+
+      function showLanding() {
+        activeView = 'landing';
+        closeAllModals();
+        ui.gameView.classList.add('hidden');
+        ui.landingView.classList.remove('hidden');
+        updateLandingStats();
+      }
+
+      function showGame(idxToLoad = null) {
+        activeView = 'game';
+        ui.landingView.classList.add('hidden');
+        ui.gameView.classList.remove('hidden');
+        if (idxToLoad !== null) {
+          loadLevel(idxToLoad);
+        } else if (!parsedLevel) {
+          loadLevel(saveData.currentLevel);
+        } else {
+          closeAllModals();
+          resizeCanvas();
+          updateHUD();
+        }
+      }
+
+      function updateHUD() {
+        const lvl = parsedLevel;
+        if (!lvl) return;
+        ui.levelNum.textContent = String(levelIdx + 1);
+        ui.levelIndex.textContent = String(levelIdx + 1);
+        ui.levelName.textContent = lvl.name;
+        ui.subtitle.textContent = lvl.subtitle;
+        ui.moves.textContent = String(state.moves);
+        ui.par.textContent = String(lvl.par);
+        ui.btnUndo.disabled = undoStack.length === 0 || !!anim;
+
+        const projected = calcStars(Math.max(state.moves, 1), lvl.par);
+        const dots = ui.liveStars.children;
+        for (let i = 0; i < dots.length; i++) {
+          dots[i].className = `w-1.5 h-1.5 rounded-full transition-colors ${
+            i < projected ? 'bg-amber-400' : 'bg-slate-500/30'
+          }`;
+        }
+
+        const totalKeys = lvl.keyMap.size;
+        if (totalKeys > 0) {
+          ui.keysWrap.classList.remove('hidden');
+          ui.keysWrap.classList.add('flex');
+          ui.keys.textContent = `${countBits(state.keysMask)}/${totalKeys}`;
+        } else {
+          ui.keysWrap.classList.add('hidden');
+          ui.keysWrap.classList.remove('flex');
+        }
+
+        if (AudioFX.isMuted()) {
+          ui.iconSoundOn.classList.add('hidden');
+          ui.iconSoundOff.classList.remove('hidden');
+        } else {
+          ui.iconSoundOn.classList.remove('hidden');
+          ui.iconSoundOff.classList.add('hidden');
+        }
+      }
+
+      function loadLevel(idx, keepToast = false) {
+        const target = Math.max(0, Math.min(TOTAL_LEVELS - 1, idx));
+        if (!isLevelUnlocked(target)) {
+          AudioFX.wall();
+          triggerHaptic(16);
+          showToast(`Complete Level ${target} to decrypt Level ${target + 1}`, 2200);
+          return false;
+        }
+        levelIdx = target;
+        selectedChapter = Math.floor(levelIdx / 10);
+        saveData.currentLevel = levelIdx;
+        persistProgress();
+
+        parsedLevel = parseLevel(levelIdx);
+        if (!parsedLevel) return false;
+        state = {
+          r: parsedLevel.start.r,
+          c: parsedLevel.start.c,
+          brokenMask: 0,
+          keysMask: 0,
+          moves: 0
+        };
+        undoStack = [];
+        hintDir = null;
+        anim = null;
+        isWon = false;
+        visualPos = { x: state.c, y: state.r };
+        particles = [];
+        trail = [];
+        flashTiles = [];
+        shake.mag = 0;
+
+        if (!keepToast) ui.toast.style.opacity = '0';
+        closeAllModals();
+        if (activeView === 'game') {
+          resizeCanvas();
+        }
+        updateHUD();
+        updateLandingStats();
+      }
+
+      // ============================================================
+      // 7. SIMULATION & BUILT-IN BFS HINT SOLVER
+      // ============================================================
+      function simulateSlide(lvl, startR, startC, brokenMask, keysMask, dr, dc) {
+        let broken = brokenMask;
+        let collected = keysMask;
+        let cr = startR;
+        let cc = startC;
+        let moved = false;
+        let fellIn = false;
+        let hitGoal = false;
+        let stoppedOnSnow = false;
+
+        const segments = [];
+        const visited = new Set();
+
+        while (true) {
+          const nr = cr + dr;
+          const nc = cc + dc;
+          if (nr < 0 || nr >= lvl.rows || nc < 0 || nc >= lvl.cols) break;
+
+          const ch = lvl.grid[nr][nc];
+          const isWall = ch === '#' || (ch === 'D' && collected !== lvl.allKeysMask);
+          if (isWall) break;
+
+          moved = true;
+          const prevKey = `${cr},${cc}`;
+          let brokePrev = null;
+          if (lvl.crackedMap.has(prevKey)) {
+            const bit = 1 << lvl.crackedMap.get(prevKey);
+            if (!(broken & bit)) {
+              broken |= bit;
+              brokePrev = { r: cr, c: cc, bit };
+            }
+          }
+
+          const seg = {
+            fromR: cr,
+            fromC: cc,
+            toR: nr,
+            toC: nc,
+            brokePrev,
+            events: []
+          };
+
+          cr = nr;
+          cc = nc;
+
+          const curKey = `${cr},${cc}`;
+          const isBrokenIce = lvl.crackedMap.has(curKey) && (broken & (1 << lvl.crackedMap.get(curKey)));
+          if (ch === '~' || isBrokenIce) {
+            seg.events.push({ type: 'splash', r: cr, c: cc });
+            segments.push(seg);
+            fellIn = true;
+            break;
+          }
+
+          if (lvl.keyMap.has(curKey)) {
+            const kbit = 1 << lvl.keyMap.get(curKey);
+            if (!(collected & kbit)) {
+              collected |= kbit;
+              seg.events.push({ type: 'key', r: cr, c: cc, bit: kbit, allUnlocked: collected === lvl.allKeysMask });
+            }
+          }
+
+          if (ch === 'G') {
+            seg.events.push({ type: 'goal', r: cr, c: cc });
+            segments.push(seg);
+            hitGoal = true;
+            break;
+          }
+
+          if (ch === 'O') {
+            seg.events.push({ type: 'snow', r: cr, c: cc });
+            segments.push(seg);
+            stoppedOnSnow = true;
+            break;
+          }
+
+          if (ch === '/') {
+            const ndr = -dc;
+            const ndc = -dr;
+            dr = ndr;
+            dc = ndc;
+            seg.events.push({ type: 'bounce', r: cr, c: cc });
+          } else if (ch === '\\') {
+            const ndr = dc;
+            const ndc = dr;
+            dr = ndr;
+            dc = ndc;
+            seg.events.push({ type: 'bounce', r: cr, c: cc });
+          } else if (ch === '1' && lvl.portals.length === 2) {
+            const p0 = lvl.portals[0];
+            const p1 = lvl.portals[1];
+            const dest = (p0.r === cr && p0.c === cc) ? p1 : p0;
+            seg.events.push({ type: 'portal', fromR: cr, fromC: cc, toR: dest.r, toC: dest.c });
+            cr = dest.r;
+            cc = dest.c;
+          }
+
+          segments.push(seg);
+
+          const vkey = `${cr},${cc},${dr},${dc}`;
+          if (visited.has(vkey)) {
+            fellIn = true;
+            break;
+          }
+          visited.add(vkey);
+        }
+
+        return {
+          moved,
+          fellIn,
+          hitGoal,
+          stoppedOnSnow,
+          endR: cr,
+          endC: cc,
+          brokenMask: broken,
+          keysMask: collected,
+          segments
+        };
+      }
+
+      function computeHint() {
+        const lvl = parsedLevel;
+        const startKey = `${state.r},${state.c},${state.brokenMask},${state.keysMask}`;
+        const queue = [{ r: state.r, c: state.c, b: state.brokenMask, k: state.keysMask, firstDir: null }];
+        const seen = new Set([startKey]);
+        const dirs = [
+          { dr: -1, dc: 0, label: 'Up' },
+          { dr: 1, dc: 0, label: 'Down' },
+          { dr: 0, dc: -1, label: 'Left' },
+          { dr: 0, dc: 1, label: 'Right' }
+        ];
+
+        let iterations = 0;
+        while (queue.length > 0 && iterations < 5500) {
+          iterations++;
+          const cur = queue.shift();
+          if (cur.r === lvl.goal.r && cur.c === lvl.goal.c) {
+            return cur.firstDir;
+          }
+          for (const d of dirs) {
+            const sim = simulateSlide(lvl, cur.r, cur.c, cur.b, cur.k, d.dr, d.dc);
+            if (!sim.moved || sim.fellIn) continue;
+            const sk = `${sim.endR},${sim.endC},${sim.brokenMask},${sim.keysMask}`;
+            if (!seen.has(sk)) {
+              seen.add(sk);
+              queue.push({
+                r: sim.endR,
+                c: sim.endC,
+                b: sim.brokenMask,
+                k: sim.keysMask,
+                firstDir: cur.firstDir || d
+              });
+            }
+          }
+        }
+        return null;
+      }
+
+      function triggerMove(dr, dc) {
+        if (activeView !== 'game' || anim || isModalOpen || isWon) return;
+        AudioFX.unlock();
+        hintDir = null;
+
+        const sim = simulateSlide(parsedLevel, state.r, state.c, state.brokenMask, state.keysMask, dr, dc);
+        if (!sim.moved) {
+          AudioFX.wall();
+          triggerHaptic(12);
+          if (!saveData.settings.reducedMotion) shake.mag = 3.2;
+          return;
+        }
+
+        const prevSnapshot = { ...state };
+        AudioFX.slide();
+
+        anim = {
+          segments: sim.segments,
+          segIdx: 0,
+          t: 0,
+          sim,
+          prevSnapshot,
+          visualBrokenMask: state.brokenMask,
+          visualKeysMask: state.keysMask
+        };
+        updateHUD();
+      }
+
+      function undoMove() {
+        if (activeView !== 'game' || anim || undoStack.length === 0 || isModalOpen) return;
+        AudioFX.unlock();
+        AudioFX.click();
+        const prev = undoStack.pop();
+        state = { ...prev };
+        visualPos = { x: state.c, y: state.r };
+        hintDir = null;
+        isWon = false;
+        trail = [];
+        updateHUD();
+      }
+
+      // ============================================================
+      // 8. PARTICLES & EFFECTS
+      // ============================================================
+      function spawnParticles(gridX, gridY, color, count = 12, speed = 2.6) {
+        const finalCount = saveData.settings.reducedMotion ? Math.min(4, count) : count;
+        for (let i = 0; i < finalCount; i++) {
+          const ang = (Math.PI * 2 * i) / finalCount + (Math.random() - 0.5) * 0.5;
+          const spd = speed * (0.45 + Math.random() * 0.85);
+          particles.push({
+            x: gridX + 0.5,
+            y: gridY + 0.5,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: 1,
+            decay: 1.6 + Math.random() * 1.1,
+            size: 2.5 + Math.random() * 3.5,
+            color
+          });
+        }
+      }
+
+      function addFlash(r, c, color) {
+        flashTiles.push({ r, c, color, life: 1 });
+      }
+
+      // ============================================================
+      // 9. CANVAS SIZING & THEME-AWARE RENDERING
+      // ============================================================
+      function resizeCanvas() {
+        if (!parsedLevel || activeView !== 'game') return;
+        const rect = canvasContainer.getBoundingClientRect();
+        const availW = Math.max(180, rect.width - 4);
+        const availH = Math.max(180, rect.height - 4);
+
+        const tileSize = Math.floor(Math.min(availW / parsedLevel.cols, availH / parsedLevel.rows));
+        const boardW = tileSize * parsedLevel.cols;
+        const boardH = tileSize * parsedLevel.rows;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+        canvas.style.width = `${boardW}px`;
+        canvas.style.height = `${boardH}px`;
+        canvas.width = Math.round(boardW * dpr);
+        canvas.height = Math.round(boardH * dpr);
+
+        boardMetrics = { tileSize, offsetX: 0, offsetY: 0, width: boardW, height: boardH, dpr };
+        renderFrame();
+      }
+
+      function roundRectPath(c, x, y, w, h, r) {
+        const rad = Math.min(r, w / 2, h / 2);
+        c.beginPath();
+        c.moveTo(x + rad, y);
+        c.arcTo(x + w, y, x + w, y + h, rad);
+        c.arcTo(x + w, y + h, x, y + h, rad);
+        c.arcTo(x, y + h, x, y, rad);
+        c.arcTo(x, y, x + w, y, rad);
+        c.closePath();
+      }
+
+      function renderFrame() {
+        if (!parsedLevel || activeView !== 'game') return;
+        const { tileSize: ts, width, height, dpr } = boardMetrics;
+        const lvl = parsedLevel;
+        const theme = THEMES[saveData.settings.theme] || THEMES.arctic;
+        const isMinimal = saveData.settings.theme === 'minimal';
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        if (shake.mag > 0.1 && !saveData.settings.reducedMotion) {
+          const sx = (Math.random() - 0.5) * 2 * shake.mag;
+          const sy = (Math.random() - 0.5) * 2 * shake.mag;
+          ctx.translate(sx, sy);
+        }
+
+        ctx.fillStyle = theme.boardBg;
+        ctx.fillRect(0, 0, width, height);
+
+        const activeBroken = anim ? anim.visualBrokenMask : state.brokenMask;
+        const activeKeys = anim ? anim.visualKeysMask : state.keysMask;
+        const gatesOpen = activeKeys === lvl.allKeysMask;
+
+        for (let r = 0; r < lvl.rows; r++) {
+          for (let c = 0; c < lvl.cols; c++) {
+            const x = c * ts;
+            const y = r * ts;
+            const ch = lvl.grid[r][c];
+            const k = `${r},${c}`;
+            const isBroken = lvl.crackedMap.has(k) && (activeBroken & (1 << lvl.crackedMap.get(k)));
+
+            if (ch === '#') {
+              ctx.fillStyle = theme.wallBg;
+              ctx.fillRect(x, y, ts, ts);
+              const pad = Math.max(1.5, ts * 0.045);
+              const depth = isMinimal ? Math.max(2, ts * 0.06) : Math.max(3, ts * 0.12);
+
+              roundRectPath(ctx, x + pad, y + pad + depth * 0.5, ts - pad * 2, ts - pad * 2 - depth * 0.5, ts * 0.16);
+              ctx.fillStyle = theme.wallShadow;
+              ctx.fill();
+
+              const grad = ctx.createLinearGradient(x, y, x, y + ts);
+              grad.addColorStop(0, theme.wallTop0);
+              grad.addColorStop(1, theme.wallTop1);
+              roundRectPath(ctx, x + pad, y + pad, ts - pad * 2, ts - pad * 2 - depth * 0.55, ts * 0.16);
+              ctx.fillStyle = grad;
+              ctx.fill();
+
+              ctx.strokeStyle = theme.wallRim;
+              ctx.lineWidth = 1.1;
+              ctx.stroke();
+              continue;
+            }
+
+            if (ch === '~' || isBroken) {
+              const wGrad = ctx.createRadialGradient(x + ts * 0.5, y + ts * 0.5, ts * 0.05, x + ts * 0.5, y + ts * 0.5, ts * 0.7);
+              wGrad.addColorStop(0, theme.water0);
+              wGrad.addColorStop(1, theme.water1);
+              ctx.fillStyle = wGrad;
+              ctx.fillRect(x, y, ts, ts);
+
+              const pulse = (elapsedTime * 0.7 + (r * 0.3 + c * 0.2)) % 1;
+              ctx.strokeStyle = isMinimal
+                ? `rgba(15, 23, 42, ${(1 - pulse) * 0.25})`
+                : `rgba(56, 189, 248, ${(1 - pulse) * 0.32})`;
+              ctx.lineWidth = 1.3;
+              ctx.beginPath();
+              ctx.arc(x + ts * 0.5, y + ts * 0.5, ts * (0.12 + pulse * 0.32), 0, Math.PI * 2);
+              ctx.stroke();
+
+              ctx.strokeStyle = isMinimal ? 'rgba(15, 23, 42, 0.22)' : 'rgba(2, 6, 23, 0.7)';
+              ctx.lineWidth = 1.6;
+              ctx.strokeRect(x + 1, y + 1, ts - 2, ts - 2);
+              continue;
+            }
+
+            const alt = (r + c) % 2 === 0;
+            const iceGrad = ctx.createLinearGradient(x, y, x + ts, y + ts);
+            iceGrad.addColorStop(0, alt ? theme.iceA0 : theme.iceB0);
+            iceGrad.addColorStop(1, alt ? theme.iceA1 : theme.iceB1);
+            ctx.fillStyle = iceGrad;
+            ctx.fillRect(x, y, ts, ts);
+
+            ctx.strokeStyle = theme.iceBorder;
+            ctx.lineWidth = 1;
+            ctx.strokeRect(x + 0.5, y + 0.5, ts - 1, ts - 1);
+
+            if (!isMinimal) {
+              ctx.beginPath();
+              ctx.moveTo(x + ts * 0.2, y + ts * 0.32);
+              ctx.lineTo(x + ts * 0.42, y + ts * 0.14);
+              ctx.strokeStyle = theme.iceSheen;
+              ctx.lineWidth = 1.5;
+              ctx.stroke();
+            }
+
+            if (ch === 'O') {
+              const pad = ts * 0.14;
+              const sGrad = ctx.createRadialGradient(x + ts * 0.45, y + ts * 0.4, ts * 0.05, x + ts * 0.5, y + ts * 0.5, ts * 0.45);
+              if (isMinimal) {
+                sGrad.addColorStop(0, '#dbeafe');
+                sGrad.addColorStop(1, '#93c5fd');
+              } else {
+                sGrad.addColorStop(0, '#f8fafc');
+                sGrad.addColorStop(0.75, '#bae6fd');
+                sGrad.addColorStop(1, '#7dd3fc');
+              }
+              roundRectPath(ctx, x + pad, y + pad, ts - pad * 2, ts - pad * 2, ts * 0.24);
+              ctx.fillStyle = sGrad;
+              ctx.fill();
+              ctx.strokeStyle = isMinimal ? 'rgba(37, 99, 235, 0.35)' : 'rgba(255, 255, 255, 0.7)';
+              ctx.lineWidth = 1.2;
+              ctx.stroke();
+
+              ctx.fillStyle = 'rgba(14, 116, 144, 0.4)';
+              ctx.beginPath();
+              ctx.arc(x + ts * 0.5, y + ts * 0.5, ts * 0.08, 0, Math.PI * 2);
+              ctx.fill();
+            } else if (ch === 'X') {
+              ctx.fillStyle = isMinimal ? 'rgba(148, 163, 184, 0.16)' : 'rgba(125, 211, 252, 0.11)';
+              ctx.fillRect(x + 2, y + 2, ts - 4, ts - 4);
+              ctx.strokeStyle = theme.crackStroke;
+              ctx.lineWidth = 1.5;
+              ctx.beginPath();
+              ctx.moveTo(x + ts * 0.18, y + ts * 0.22);
+              ctx.lineTo(x + ts * 0.46, y + ts * 0.48);
+              ctx.lineTo(x + ts * 0.8, y + ts * 0.3);
+              ctx.moveTo(x + ts * 0.46, y + ts * 0.48);
+              ctx.lineTo(x + ts * 0.32, y + ts * 0.82);
+              ctx.moveTo(x + ts * 0.46, y + ts * 0.48);
+              ctx.lineTo(x + ts * 0.76, y + ts * 0.78);
+              ctx.stroke();
+            } else if (ch === '/' || ch === '\\') {
+              ctx.save();
+              ctx.translate(x + ts * 0.5, y + ts * 0.5);
+              ctx.rotate(ch === '/' ? -Math.PI / 4 : Math.PI / 4);
+
+              const bw = ts * 0.76;
+              const bh = ts * 0.2;
+              const cGrad = ctx.createLinearGradient(-bw / 2, -bh / 2, bw / 2, bh / 2);
+              if (isMinimal) {
+                cGrad.addColorStop(0, '#0284c7');
+                cGrad.addColorStop(0.5, '#38bdf8');
+                cGrad.addColorStop(1, '#0284c7');
+              } else {
+                cGrad.addColorStop(0, '#67e8f9');
+                cGrad.addColorStop(0.5, '#e0f2fe');
+                cGrad.addColorStop(1, '#38bdf8');
+                ctx.shadowColor = 'rgba(56, 189, 248, 0.6)';
+                ctx.shadowBlur = 8;
+              }
+              roundRectPath(ctx, -bw / 2, -bh / 2, bw, bh, bh / 2);
+              ctx.fillStyle = cGrad;
+              ctx.fill();
+              ctx.restore();
+            } else if (ch === '1') {
+              const cx = x + ts * 0.5;
+              const cy = y + ts * 0.5;
+              const rot = elapsedTime * 2.4;
+
+              const pGrad = ctx.createRadialGradient(cx, cy, ts * 0.04, cx, cy, ts * 0.4);
+              pGrad.addColorStop(0, isMinimal ? '#e9d5ff' : '#f5d0fe');
+              pGrad.addColorStop(0.45, '#9333ea');
+              pGrad.addColorStop(1, 'rgba(147, 51, 234, 0)');
+              ctx.fillStyle = pGrad;
+              ctx.beginPath();
+              ctx.arc(cx, cy, ts * 0.4, 0, Math.PI * 2);
+              ctx.fill();
+
+              ctx.save();
+              ctx.translate(cx, cy);
+              ctx.rotate(rot);
+              ctx.strokeStyle = isMinimal ? '#7e22ce' : '#e879f9';
+              ctx.lineWidth = 2.2;
+              ctx.setLineDash([ts * 0.16, ts * 0.12]);
+              ctx.beginPath();
+              ctx.arc(0, 0, ts * 0.28, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.restore();
+            } else if (ch === 'D') {
+              if (!gatesOpen) {
+                const pad = ts * 0.08;
+                roundRectPath(ctx, x + pad, y + pad, ts - pad * 2, ts - pad * 2, ts * 0.14);
+                ctx.fillStyle = 'rgba(245, 158, 11, 0.2)';
+                ctx.fill();
+                ctx.strokeStyle = '#d97706';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.strokeStyle = 'rgba(217, 119, 6, 0.8)';
+                ctx.lineWidth = 2;
+                for (let b = 1; b <= 3; b++) {
+                  const bx = x + (ts * b) / 4;
+                  ctx.beginPath();
+                  ctx.moveTo(bx, y + pad + 2);
+                  ctx.lineTo(bx, y + ts - pad - 2);
+                  ctx.stroke();
+                }
+              } else {
+                ctx.strokeStyle = 'rgba(217, 119, 6, 0.28)';
+                ctx.lineWidth = 1.5;
+                ctx.setLineDash([4, 4]);
+                ctx.strokeRect(x + ts * 0.14, y + ts * 0.14, ts * 0.72, ts * 0.72);
+                ctx.setLineDash([]);
+              }
+            } else if (ch === 'K') {
+              const bit = 1 << lvl.keyMap.get(k);
+              if (!(activeKeys & bit)) {
+                const cx = x + ts * 0.5;
+                const cy = y + ts * 0.5 + Math.sin(elapsedTime * 4) * (ts * 0.05);
+                const rGem = ts * 0.26;
+
+                ctx.save();
+                if (!isMinimal) {
+                  ctx.shadowColor = 'rgba(251, 191, 36, 0.85)';
+                  ctx.shadowBlur = 12;
+                }
+                ctx.fillStyle = '#f59e0b';
+                ctx.beginPath();
+                ctx.moveTo(cx, cy - rGem);
+                ctx.lineTo(cx + rGem * 0.75, cy);
+                ctx.lineTo(cx, cy + rGem);
+                ctx.lineTo(cx - rGem * 0.75, cy);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = '#fef3c7';
+                ctx.beginPath();
+                ctx.moveTo(cx, cy - rGem * 0.55);
+                ctx.lineTo(cx + rGem * 0.35, cy);
+                ctx.lineTo(cx, cy + rGem * 0.55);
+                ctx.lineTo(cx - rGem * 0.35, cy);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+              }
+            } else if (ch === 'G') {
+              const cx = x + ts * 0.5;
+              const cy = y + ts * 0.5;
+              const pulse = 0.86 + Math.sin(elapsedTime * 3.5) * 0.11;
+
+              const gGrad = ctx.createRadialGradient(cx, cy, ts * 0.05, cx, cy, ts * 0.44);
+              gGrad.addColorStop(0, isMinimal ? '#6ee7b7' : '#a7f3d0');
+              gGrad.addColorStop(0.5, '#10b981');
+              gGrad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+              ctx.fillStyle = gGrad;
+              ctx.beginPath();
+              ctx.arc(cx, cy, ts * 0.44 * pulse, 0, Math.PI * 2);
+              ctx.fill();
+
+              ctx.save();
+              ctx.translate(cx, cy);
+              ctx.rotate(-elapsedTime * 1.8);
+              ctx.strokeStyle = isMinimal ? '#059669' : '#6ee7b7';
+              ctx.lineWidth = 2.2;
+              ctx.setLineDash([ts * 0.18, ts * 0.1]);
+              ctx.beginPath();
+              ctx.arc(0, 0, ts * 0.3, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.restore();
+
+              ctx.fillStyle = isMinimal ? '#047857' : '#ecfdf5';
+              ctx.beginPath();
+              ctx.arc(cx, cy, ts * 0.11, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+
+        for (const ft of flashTiles) {
+          ctx.fillStyle = ft.color.replace('ALPHA', (ft.life * 0.45).toFixed(2));
+          ctx.fillRect(ft.c * ts, ft.r * ts, ts, ts);
+        }
+
+        if (!saveData.settings.reducedMotion) {
+          for (let i = 0; i < trail.length; i++) {
+            const tr = trail[i];
+            const alpha = tr.life * (isMinimal ? 0.3 : 0.42);
+            const rad = ts * 0.26 * tr.life;
+            ctx.fillStyle = `rgba(${theme.trailRgb}, ${alpha.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc((tr.x + 0.5) * ts, (tr.y + 0.5) * ts, rad, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        const px = (visualPos.x + 0.5) * ts;
+        const py = (visualPos.y + 0.5) * ts;
+        const puckR = ts * 0.32;
+
+        ctx.save();
+        ctx.shadowColor = theme.puckGlow;
+        ctx.shadowBlur = isMinimal ? 8 : 14;
+        const pGrad = ctx.createRadialGradient(px - puckR * 0.25, py - puckR * 0.25, puckR * 0.1, px, py, puckR);
+        pGrad.addColorStop(0, theme.puck0);
+        pGrad.addColorStop(0.45, theme.puck1);
+        pGrad.addColorStop(1, theme.puck2);
+        ctx.fillStyle = pGrad;
+        ctx.beginPath();
+        ctx.arc(px, py, puckR, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = theme.puckRim;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        ctx.restore();
+
+        if (hintDir && !anim && !isWon) {
+          const bounceOffset = Math.sin(elapsedTime * 7) * (ts * 0.1);
+          const hx = px + hintDir.dc * (ts * 0.62 + bounceOffset);
+          const hy = py + hintDir.dr * (ts * 0.62 + bounceOffset);
+          const angle = Math.atan2(hintDir.dr, hintDir.dc);
+
+          ctx.save();
+          ctx.translate(hx, hy);
+          ctx.rotate(angle);
+          ctx.shadowColor = 'rgba(245, 158, 11, 0.8)';
+          ctx.shadowBlur = 10;
+          ctx.fillStyle = isMinimal ? '#d97706' : '#fde047';
+          ctx.beginPath();
+          ctx.moveTo(ts * 0.22, 0);
+          ctx.lineTo(-ts * 0.14, -ts * 0.18);
+          ctx.lineTo(-ts * 0.06, 0);
+          ctx.lineTo(-ts * 0.14, ts * 0.18);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        for (const p of particles) {
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x * ts, p.y * ts, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.restore();
+      }
+
+      // ============================================================
+      // 10. ANIMATION LOOP
+      // ============================================================
+      function update(dt) {
+        elapsedTime += dt;
+
+        if (shake.mag > 0) {
+          shake.mag = Math.max(0, shake.mag - dt * 28);
+        }
+
+        if (hintDir && performance.now() > hintDir.expiresAt) {
+          hintDir = null;
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= 0.92;
+          p.vy *= 0.92;
+          p.life -= p.decay * dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        for (let i = trail.length - 1; i >= 0; i--) {
+          trail[i].life -= dt * 5.2;
+          if (trail[i].life <= 0) trail.splice(i, 1);
+        }
+
+        for (let i = flashTiles.length - 1; i >= 0; i--) {
+          flashTiles[i].life -= dt * 3.8;
+          if (flashTiles[i].life <= 0) flashTiles.splice(i, 1);
+        }
+
+        if (anim) {
+          const tilesPerSec = SPEED_MAP[saveData.settings.speed] || 17;
+          anim.t += dt * tilesPerSec;
+
+          while (anim && anim.t >= 1) {
+            const seg = anim.segments[anim.segIdx];
+            if (seg.brokePrev) {
+              anim.visualBrokenMask |= seg.brokePrev.bit;
+              AudioFX.crack();
+              spawnParticles(seg.brokePrev.c, seg.brokePrev.r, '#bae6fd', 8, 2.2);
+            }
+
+            for (const ev of seg.events) {
+              if (ev.type === 'bounce') {
+                AudioFX.bounce();
+                triggerHaptic(14);
+                spawnParticles(ev.c, ev.r, '#67e8f9', 10, 2.8);
+                addFlash(ev.r, ev.c, 'rgba(103, 232, 249, ALPHA)');
+              } else if (ev.type === 'portal') {
+                AudioFX.portal();
+                triggerHaptic([12, 20, 12]);
+                spawnParticles(ev.fromC, ev.fromR, '#e879f9', 12, 3.0);
+                spawnParticles(ev.toC, ev.toR, '#c084fc', 12, 3.0);
+                addFlash(ev.fromR, ev.fromC, 'rgba(216, 180, 254, ALPHA)');
+                addFlash(ev.toR, ev.toC, 'rgba(216, 180, 254, ALPHA)');
+              } else if (ev.type === 'key') {
+                anim.visualKeysMask |= ev.bit;
+                AudioFX.key();
+                triggerHaptic(18);
+                spawnParticles(ev.c, ev.r, '#fbbf24', 16, 3.2);
+                if (ev.allUnlocked) {
+                  showToast('Ice gate unlocked!', 1600);
+                }
+              } else if (ev.type === 'snow') {
+                AudioFX.snow();
+                triggerHaptic(10);
+                spawnParticles(ev.c, ev.r, '#bae6fd', 10, 2.0);
+              } else if (ev.type === 'splash') {
+                AudioFX.splash();
+                triggerHaptic([25, 30, 25]);
+                spawnParticles(ev.c, ev.r, '#38bdf8', 18, 3.4);
+                if (!saveData.settings.reducedMotion) shake.mag = 6;
+              } else if (ev.type === 'goal') {
+                AudioFX.win();
+                triggerHaptic([18, 30, 24, 30, 40]);
+                spawnParticles(ev.c, ev.r, '#34d399', 26, 4.2);
+                spawnParticles(ev.c, ev.r, '#fde047', 16, 3.5);
+              }
+            }
+
+            anim.segIdx++;
+            anim.t -= 1;
+
+            if (anim.segIdx >= anim.segments.length) {
+              const finished = anim;
+              anim = null;
+
+              if (finished.sim.fellIn) {
+                state = { ...finished.prevSnapshot };
+                visualPos = { x: state.c, y: state.r };
+                trail = [];
+                showToast('Fell into icy water — rewound!', 1800);
+                updateHUD();
+              } else {
+                undoStack.push(finished.prevSnapshot);
+                state = {
+                  r: finished.sim.endR,
+                  c: finished.sim.endC,
+                  brokenMask: finished.sim.brokenMask,
+                  keysMask: finished.sim.keysMask,
+                  moves: finished.prevSnapshot.moves + 1
+                };
+                visualPos = { x: state.c, y: state.r };
+                if (!finished.sim.hitGoal && !finished.sim.stoppedOnSnow) {
+                  AudioFX.wall();
+                  triggerHaptic(10);
+                  if (!saveData.settings.reducedMotion) shake.mag = 3.2;
+                  spawnParticles(state.c, state.r, '#bae6fd', 6, 1.8);
+                }
+                updateHUD();
+
+                if (finished.sim.hitGoal) {
+                  handleLevelWin();
+                }
+              }
+              break;
+            }
+          }
+
+          if (anim) {
+            const seg = anim.segments[anim.segIdx];
+            const lerpT = Math.min(1, Math.max(0, anim.t));
+            visualPos.x = seg.fromC + (seg.toC - seg.fromC) * lerpT;
+            visualPos.y = seg.fromR + (seg.toR - seg.fromR) * lerpT;
+            trail.push({ x: visualPos.x, y: visualPos.y, life: 1 });
+          }
+        }
+      }
+
+      function loop(ts) {
+        if (!lastTime) lastTime = ts;
+        const dt = Math.min(0.05, Math.max(0.001, (ts - lastTime) / 1000));
+        lastTime = ts;
+
+        if (activeView === 'game') {
+          update(dt);
+          renderFrame();
+        }
+        rafId = requestAnimationFrame(loop);
+      }
+
+      function startLoop() {
+        if (rafId !== null) cancelAnimationFrame(rafId);
+        lastTime = 0;
+        rafId = requestAnimationFrame(loop);
+      }
+
+      // ============================================================
+      // 11. WIN FLOW & 100-LEVEL CHAPTER SELECTOR
+      // ============================================================
+      function handleLevelWin() {
+        isWon = true;
+        const lvl = parsedLevel;
+        const stars = calcStars(state.moves, lvl.par);
+
+        const prev = saveData.records[levelIdx];
+        if (!prev || stars > prev.stars || state.moves < prev.bestMoves) {
+          saveData.records[levelIdx] = {
+            stars: prev ? Math.max(prev.stars, stars) : stars,
+            bestMoves: prev ? Math.min(prev.bestMoves, state.moves) : state.moves
+          };
+        }
+
+        // Derive cryptographic unlock key & decrypt next level!
+        const nextIdx = levelIdx + 1;
+        let newlyDecryptedKey = null;
+        if (nextIdx < TOTAL_LEVELS) {
+          const alreadyUnlocked = isLevelUnlocked(nextIdx);
+          const derivedKey = LevelCipher.deriveUnlockKey(levelIdx, lvl.grid);
+          const decryptedNext = LevelCipher.decryptLevel(nextIdx, derivedKey);
+          if (decryptedNext) {
+            saveData.unlockKeys[nextIdx] = derivedKey;
+            if (!alreadyUnlocked) {
+              newlyDecryptedKey = derivedKey;
+            }
+          }
+        }
+        persistProgress();
+        updateLandingStats();
+
+        if (newlyDecryptedKey) {
+          ui.winUnlockBadge.classList.remove('hidden');
+          ui.winUnlockBadge.classList.add('inline-flex');
+          ui.winUnlockText.textContent = `Level ${nextIdx + 1} Decrypted · Key ${newlyDecryptedKey}`;
+        } else {
+          ui.winUnlockBadge.classList.add('hidden');
+          ui.winUnlockBadge.classList.remove('inline-flex');
+        }
+
+        const isFinal = levelIdx === TOTAL_LEVELS - 1;
+        ui.winBadge.textContent = isFinal ? 'All 100 Levels Cleared!' : `Level ${levelIdx + 1} Cleared`;
+        ui.winTitle.textContent = lvl.name;
+        ui.winSummary.textContent = stars === 3
+          ? 'Flawless optimal route!'
+          : `Beat Par ${lvl.par} for 3 stars`;
+        ui.winMovesVal.textContent = String(state.moves);
+        ui.winParVal.textContent = String(lvl.par);
+        ui.btnWinNext.textContent = isFinal ? 'All Levels' : 'Next Level';
+
+        ui.winStars.innerHTML = '';
+        for (let i = 1; i <= 3; i++) {
+          const earned = i <= stars;
+          const wrap = document.createElement('div');
+          wrap.className = earned ? 'star-pop' : 'opacity-25';
+          wrap.style.animationDelay = `${(i - 1) * 110}ms`;
+          wrap.innerHTML = `<svg class="w-11 h-11 ${earned ? 'text-amber-400 drop-shadow-[0_0_12px_rgba(251,191,36,0.6)]' : 'text-slate-400'}" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+          ui.winStars.appendChild(wrap);
+        }
+
+        setTimeout(() => {
+          openModal(ui.winModal);
+        }, 320);
+      }
+
+      function renderLevelsGrid() {
+        let totalStars = 0;
+        for (let idx = 0; idx < TOTAL_LEVELS; idx++) {
+          const rec = saveData.records[idx];
+          if (rec) totalStars += rec.stars || 0;
+        }
+        ui.totalStarsCount.textContent = `${totalStars} / ${TOTAL_LEVELS * 3}`;
+
+        // Render 10 Chapter Tabs (with lock indicator on unopened chapters)
+        ui.chapterTabs.innerHTML = '';
+        for (let ch = 0; ch < 10; ch++) {
+          const active = ch === selectedChapter;
+          const chUnlocked = isLevelUnlocked(ch * 10);
+          const tab = document.createElement('button');
+          tab.type = 'button';
+          tab.className = `btn-tactile inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0 ${
+            active ? 'btn-primary shadow-sm' : 'surface-box ink-2'
+          } ${!chUnlocked && !active ? 'opacity-60' : ''}`;
+          tab.innerHTML = chUnlocked
+            ? `<span>Ch ${ch + 1}</span>`
+            : `<svg class="w-3 h-3 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>Ch ${ch + 1}</span>`;
+          tab.addEventListener('click', () => {
+            AudioFX.unlock();
+            AudioFX.click();
+            selectedChapter = ch;
+            renderLevelsGrid();
+          });
+          ui.chapterTabs.appendChild(tab);
+        }
+
+        const startIdx = selectedChapter * 10;
+        const endIdx = Math.min(TOTAL_LEVELS, startIdx + 10);
+        const chapterName = ENCRYPTED_LEVELS[startIdx].chapter;
+        ui.chapterHeaderTitle.textContent = `Chapter ${selectedChapter + 1} · ${chapterName}`;
+        ui.chapterHeaderRange.textContent = `Levels ${startIdx + 1}–${endIdx}`;
+
+        ui.levelsGrid.innerHTML = '';
+        for (let idx = startIdx; idx < endIdx; idx++) {
+          const unlocked = isLevelUnlocked(idx);
+          const rec = saveData.records[idx];
+          const stars = rec ? rec.stars : 0;
+          const isCurrent = idx === levelIdx && unlocked;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+
+          if (!unlocked) {
+            btn.className = `btn-tactile flex items-center justify-between p-2.5 rounded-2xl surface-box text-left opacity-55`;
+            btn.innerHTML = `
+              <div class="min-w-0">
+                <div class="text-sm font-bold ink-2 leading-tight">Level ${idx + 1}</div>
+                <div class="text-[10px] ink-3 font-medium">Encrypted</div>
+              </div>
+              <div class="w-7 h-7 rounded-xl surface-soft flex items-center justify-center ink-3 shrink-0">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              </div>
+            `;
+            btn.addEventListener('click', () => {
+              AudioFX.unlock();
+              AudioFX.wall();
+              triggerHaptic(16);
+              showToast(`Complete Level ${idx} to decrypt Level ${idx + 1}`, 2200);
+            });
+          } else {
+            const lvl = getLevelData(idx);
+            btn.className = `btn-tactile flex items-center justify-between p-2.5 rounded-2xl surface-box text-left`;
+            if (isCurrent) {
+              btn.style.borderColor = 'var(--accent-from)';
+              btn.style.boxShadow = '0 0 0 1px var(--accent-from)';
+            }
+
+            let starsHtml = '';
+            for (let s = 1; s <= 3; s++) {
+              starsHtml += `<svg class="w-3.5 h-3.5 ${s <= stars ? 'text-amber-400' : 'opacity-20 ink-3'}" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+            }
+
+            btn.innerHTML = `
+              <div class="min-w-0">
+                <div class="text-sm font-extrabold ink-1 leading-tight">Level ${idx + 1}</div>
+                <div class="text-[10px] ink-3 font-medium">Par ${lvl ? lvl.par : '?'}${rec ? ` · Best ${rec.bestMoves}` : ''}</div>
+              </div>
+              <div class="flex items-center gap-0.5 shrink-0">${starsHtml}</div>
+            `;
+            btn.addEventListener('click', () => {
+              AudioFX.unlock();
+              AudioFX.click();
+              showGame(idx);
+            });
+          }
+          ui.levelsGrid.appendChild(btn);
+        }
+      }
+
+      function openModal(el) {
+        isModalOpen = true;
+        el.classList.remove('hidden');
+      }
+
+      function closeAllModals() {
+        isModalOpen = false;
+        ui.winModal.classList.add('hidden');
+        ui.levelsModal.classList.add('hidden');
+        ui.helpModal.classList.add('hidden');
+        ui.settingsModal.classList.add('hidden');
+      }
+
+      // ============================================================
+      // 12. EVENT LISTENERS
+      // ============================================================
+      ui.btnLandingPlay.addEventListener('click', () => {
+        AudioFX.unlock();
+        AudioFX.click();
+        showGame(saveData.currentLevel);
+      });
+
+      ui.btnLandingLevels.addEventListener('click', () => {
+        AudioFX.unlock();
+        AudioFX.click();
+        selectedChapter = Math.floor(saveData.currentLevel / 10);
+        renderLevelsGrid();
+        openModal(ui.levelsModal);
+      });
+
+      function openSettingsModal() {
+        AudioFX.unlock();
+        AudioFX.click();
+        applySettingsUI();
+        openModal(ui.settingsModal);
+      }
+
+      ui.btnLandingSettings.addEventListener('click', openSettingsModal);
+      ui.btnGameSettings.addEventListener('click', openSettingsModal);
+      ui.btnCloseSettings.addEventListener('click', () => {
+        AudioFX.click();
+        closeAllModals();
+      });
+
+      ui.btnLandingHelp.addEventListener('click', () => {
+        AudioFX.unlock();
+        AudioFX.click();
+        openModal(ui.helpModal);
+      });
+
+      ui.btnHome.addEventListener('click', () => {
+        AudioFX.unlock();
+        AudioFX.click();
+        showLanding();
+      });
+
+      // Settings Handlers
+      ui.setSoundToggle.addEventListener('click', () => {
+        saveData.muted = !saveData.muted;
+        persistProgress();
+        applySettingsUI();
+        if (!saveData.muted) {
+          AudioFX.unlock();
+          AudioFX.click();
+        }
+      });
+
+      ui.setVolume.addEventListener('input', (e) => {
+        saveData.settings.volume = Number(e.target.value);
+        AudioFX.setVolume(saveData.settings.volume / 100);
+        ui.setVolumeVal.textContent = `${saveData.settings.volume}%`;
+        persistProgress();
+      });
+      ui.setVolume.addEventListener('change', () => {
+        AudioFX.unlock();
+        AudioFX.bounce();
+      });
+
+      ui.themeGroup.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-theme-choice]');
+        if (!btn) return;
+        AudioFX.unlock();
+        AudioFX.click();
+        saveData.settings.theme = btn.dataset.themeChoice;
+        persistProgress();
+        applySettingsUI();
+      });
+
+      ui.speedGroup.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-speed-choice]');
+        if (!btn) return;
+        AudioFX.unlock();
+        AudioFX.click();
+        saveData.settings.speed = btn.dataset.speedChoice;
+        persistProgress();
+        applySettingsUI();
+      });
+
+      ui.sensGroup.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-sens-choice]');
+        if (!btn) return;
+        AudioFX.unlock();
+        AudioFX.click();
+        saveData.settings.sensitivity = btn.dataset.sensChoice;
+        persistProgress();
+        applySettingsUI();
+      });
+
+      ui.setDpadToggle.addEventListener('click', () => {
+        AudioFX.unlock();
+        AudioFX.click();
+        saveData.settings.showDpad = !saveData.settings.showDpad;
+        persistProgress();
+        applySettingsUI();
+      });
+
+      ui.setLeftHandToggle.addEventListener('click', () => {
+        AudioFX.unlock();
+        AudioFX.click();
+        saveData.settings.leftHanded = !saveData.settings.leftHanded;
+        persistProgress();
+        applySettingsUI();
+      });
+
+      ui.setHapticsToggle.addEventListener('click', () => {
+        AudioFX.unlock();
+        AudioFX.click();
+        saveData.settings.haptics = !saveData.settings.haptics;
+        persistProgress();
+        applySettingsUI();
+        if (saveData.settings.haptics) triggerHaptic(16);
+      });
+
+      ui.setReducedMotionToggle.addEventListener('click', () => {
+        AudioFX.unlock();
+        AudioFX.click();
+        saveData.settings.reducedMotion = !saveData.settings.reducedMotion;
+        persistProgress();
+        applySettingsUI();
+      });
+
+      ui.btnResetProgress.addEventListener('click', () => {
+        AudioFX.unlock();
+        AudioFX.click();
+        if (!resetArmed) {
+          resetArmed = true;
+          ui.btnResetProgress.textContent = 'Confirm?';
+          ui.btnResetProgress.classList.add('bg-rose-500', 'text-white', 'border-rose-400');
+          if (resetArmTimer) clearTimeout(resetArmTimer);
+          resetArmTimer = setTimeout(() => {
+            resetArmed = false;
+            ui.btnResetProgress.textContent = 'Reset';
+            ui.btnResetProgress.classList.remove('bg-rose-500', 'text-white', 'border-rose-400');
+          }, 3000);
+          return;
+        }
+        resetArmed = false;
+        if (resetArmTimer) clearTimeout(resetArmTimer);
+        ui.btnResetProgress.textContent = 'Reset';
+        ui.btnResetProgress.classList.remove('bg-rose-500', 'text-white', 'border-rose-400');
+        saveData.records = {};
+        saveData.unlockKeys = {};
+        saveData.currentLevel = 0;
+        LevelCipher.clearCache();
+        persistProgress();
+        loadLevel(0, true);
+        updateLandingStats();
+        showToast('Progress reset · Levels 2–100 re-encrypted', 2200);
+      });
+
+      // Touch Swipe Input
+      let touchStart = null;
+
+      canvas.addEventListener('pointerdown', (e) => {
+        AudioFX.unlock();
+        if (activeView !== 'game' || isModalOpen || anim || isWon) return;
+        touchStart = { x: e.clientX, y: e.clientY, id: e.pointerId };
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!touchStart || e.pointerId !== touchStart.id) return;
+        const threshold = SENS_MAP[saveData.settings.sensitivity] || 22;
+        const dx = e.clientX - touchStart.x;
+        const dy = e.clientY - touchStart.y;
+        if (Math.hypot(dx, dy) >= threshold) {
+          touchStart = null;
+          if (Math.abs(dx) > Math.abs(dy)) {
+            triggerMove(0, dx > 0 ? 1 : -1);
+          } else {
+            triggerMove(dy > 0 ? 1 : -1, 0);
+          }
+        }
+      });
+
+      canvas.addEventListener('pointerup', () => { touchStart = null; });
+      canvas.addEventListener('pointercancel', () => { touchStart = null; });
+
+      // D-Pad buttons
+      ui.padUp.addEventListener('click', () => triggerMove(-1, 0));
+      ui.padDown.addEventListener('click', () => triggerMove(1, 0));
+      ui.padLeft.addEventListener('click', () => triggerMove(0, -1));
+      ui.padRight.addEventListener('click', () => triggerMove(0, 1));
+
+      // Utility buttons
+      ui.btnUndo.addEventListener('click', undoMove);
+      ui.btnRestart.addEventListener('click', () => {
+        AudioFX.unlock();
+        AudioFX.click();
+        loadLevel(levelIdx, true);
+        showToast('Level restarted', 1200);
+      });
+      function revealOptimalHint() {
+        if (activeView !== 'game' || anim || isModalOpen || isWon) return;
+        const dir = computeHint();
+        if (dir) {
+          AudioFX.hint();
+          hintDir = { dr: dir.dr, dc: dir.dc, expiresAt: performance.now() + 4000 };
+          showToast(`Try gliding ${dir.label}`, 2200);
+        } else {
+          AudioFX.wall();
+          showToast('Dead end! Tap Undo or Restart', 2400);
+        }
+      }
+
+      // Callback invoked by Android native Rewarded Ad bridge
+      window.onHintRewardEarned = () => {
+        revealOptimalHint();
+      };
+
+      ui.btnHint.addEventListener('click', () => {
+        if (activeView !== 'game' || anim || isModalOpen || isWon) return;
+        AudioFX.unlock();
+        if (window.AndroidAds && typeof window.AndroidAds.showRewardedHint === 'function') {
+          window.AndroidAds.showRewardedHint();
+        } else {
+          revealOptimalHint();
+        }
+      });
+
+      ui.btnLevels.addEventListener('click', () => {
+        AudioFX.unlock();
+        AudioFX.click();
+        selectedChapter = Math.floor(levelIdx / 10);
+        renderLevelsGrid();
+        openModal(ui.levelsModal);
+      });
+      ui.btnCloseLevels.addEventListener('click', () => {
+        AudioFX.click();
+        closeAllModals();
+      });
+
+      ui.btnHelp.addEventListener('click', () => {
+        AudioFX.unlock();
+        AudioFX.click();
+        openModal(ui.helpModal);
+      });
+      ui.btnCloseHelp.addEventListener('click', () => {
+        AudioFX.click();
+        closeAllModals();
+      });
+      ui.btnHelpGotIt.addEventListener('click', () => {
+        AudioFX.click();
+        closeAllModals();
+      });
+
+      ui.btnMute.addEventListener('click', () => {
+        saveData.muted = !saveData.muted;
+        persistProgress();
+        applySettingsUI();
+        if (!saveData.muted) {
+          AudioFX.unlock();
+          AudioFX.click();
+        }
+      });
+
+      ui.btnWinMenu.addEventListener('click', () => {
+        AudioFX.click();
+        if (levelIdx + 1 < TOTAL_LEVELS && isLevelUnlocked(levelIdx + 1)) {
+          saveData.currentLevel = levelIdx + 1;
+          persistProgress();
+        }
+        showLanding();
+      });
+      ui.btnWinReplay.addEventListener('click', () => {
+        AudioFX.click();
+        loadLevel(levelIdx);
+      });
+      ui.btnWinNext.addEventListener('click', () => {
+        AudioFX.click();
+        if ((levelIdx + 1) % 3 === 0 && window.AndroidAds && typeof window.AndroidAds.showInterstitial === 'function') {
+          window.AndroidAds.showInterstitial();
+        }
+        if (levelIdx < TOTAL_LEVELS - 1) {
+          loadLevel(levelIdx + 1);
+        } else {
+          closeAllModals();
+          selectedChapter = 9;
+          renderLevelsGrid();
+          openModal(ui.levelsModal);
+        }
+      });
+
+      // Keyboard controls
+      window.addEventListener('keydown', (e) => {
+        if (isModalOpen) {
+          if (e.key === 'Escape') closeAllModals();
+          if (e.key === 'Enter' && !ui.winModal.classList.contains('hidden')) {
+            ui.btnWinNext.click();
+          }
+          return;
+        }
+        if (activeView !== 'game') return;
+        const k = e.key.toLowerCase();
+        if (k === 'arrowup' || k === 'w') { e.preventDefault(); triggerMove(-1, 0); }
+        else if (k === 'arrowdown' || k === 's') { e.preventDefault(); triggerMove(1, 0); }
+        else if (k === 'arrowleft' || k === 'a') { e.preventDefault(); triggerMove(0, -1); }
+        else if (k === 'arrowright' || k === 'd') { e.preventDefault(); triggerMove(0, 1); }
+        else if (k === 'z' || k === 'u') { e.preventDefault(); undoMove(); }
+        else if (k === 'r') { e.preventDefault(); ui.btnRestart.click(); }
+        else if (k === 'h') { e.preventDefault(); ui.btnHint.click(); }
+        else if (k === 'escape') { showLanding(); }
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+
+      window.onload = () => {
+        loadProgress();
+        parsedLevel = parseLevel(saveData.currentLevel);
+        applySettingsUI();
+        showLanding();
+        startLoop();
+      };
+    })();
+  </script>
+</body>
+</html>
